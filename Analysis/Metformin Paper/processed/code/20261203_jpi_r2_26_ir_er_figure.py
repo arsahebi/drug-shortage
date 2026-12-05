@@ -9,8 +9,15 @@ with one row of panels per formulation. Dissolution difference was tested only
 for ER products (2024), so it stays in Figure 2 and is not repeated here.
 
 Output: outputs/submission_figures/FigureS_IR_ER_volume_vs_quality.{tif,png}
+
+--fill-ir: also count Aurobindo NDC 65862-0008-01 (2024) as IR. Valisure's 2024
+sheet has no IR/ER label for it, so the default run drops it from both rows;
+Valisure's 2020/2022 sheets and the FDA NDC directory (film-coated tablet,
+ANDA077095) show it is IR. Output gets the suffix _with_aurobindo_IR.
 """
 # %%
+import sys
+
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -27,6 +34,7 @@ matplotlib.rcParams.update({"font.family": "Arial", "font.size": 9,
 fs.DPI = 600
 Y_LABEL = "IQVIA Extended Units (log scale)"
 METRICS = [(b.DMF_COL, "DMF (ng/day)"), (b.NDMA_COL, "NDMA (ng/day)")]
+FILL_IR = {"65862-0008-01": "IR"}  # NDC11 -> formulation for 2024 rows missing a label
 FORMS = [("IR", "Immediate release (IR)"), ("ER", "Extended release (ER)")]
 
 
@@ -57,8 +65,12 @@ def panel(ax, sub, col, xlab):
     ax.set_ylim(top=10 ** (lo + (hi - lo) / 0.72))
 
 
-def main():
+def main(fill_ir=False):
     df = b.prepare("manual", "all")
+    if fill_ir:
+        miss = df.IR_ER.isna() & df.NDC11.isin(FILL_IR)
+        df.loc[miss, "IR_ER"] = df.loc[miss, "NDC11"].map(FILL_IR)
+        print(f"Filled IR_ER for {int(miss.sum())} row(s)")
     d = df[df[b.VOL_COL].notna() & (df[b.VOL_COL] > 0)
            & df.CountryCode.isin(b.COUNTRY_ORDER) & df.matched_fei.notna()]
     fig, axes = plt.subplots(2, 2, figsize=(WIDTH, 150 * MM))
@@ -71,7 +83,7 @@ def main():
     b._country_legend(fig, axes[0, 0], title="Country")
     fig.tight_layout(rect=[0.03, 0.07, 1, 1])
     OUT.mkdir(parents=True, exist_ok=True)
-    stem = OUT / "FigureS_IR_ER_volume_vs_quality"
+    stem = OUT / ("FigureS_IR_ER_volume_vs_quality" + ("_with_aurobindo_IR" if fill_ir else ""))
     fs.save(fig, [stem.with_suffix(".tif")])
     fig.savefig(stem.with_suffix(".png"), dpi=200, bbox_inches="tight")
     plt.close(fig)
@@ -79,4 +91,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(fill_ir="--fill-ir" in sys.argv)
