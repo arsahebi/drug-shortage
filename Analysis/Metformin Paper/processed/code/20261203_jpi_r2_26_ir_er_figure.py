@@ -20,6 +20,7 @@ import sys
 
 import matplotlib
 import matplotlib.pyplot as plt
+from matplotlib.scale import SymmetricalLogTransform
 import numpy as np
 
 import build_variant_graphs as b
@@ -58,9 +59,15 @@ def panel(ax, sub, col, xlab):
     xs = sub[col].values.astype(float)
     ys = sub[b.VOL_COL].values.astype(float)
     if len(xs) >= 3 and xs.max() > xs.min():
-        zx = np.linspace(xs.min(), xs.max(), 50)
-        slope, icpt = np.polyfit(np.log1p(xs), np.log(ys), 1)
-        ax.plot(zx, np.exp(icpt + slope * np.log1p(zx)), "--", color="#f4777f", linewidth=1.5)
+        # Fit log(volume) against x in the axis's own symlog coordinates, so the
+        # trend line is straight on screen. A log1p fit sampled on a linear grid
+        # bent visibly where the axis switches from linear to log at x=1 (most
+        # IR NDMA values are 0, so the first grid step spanned 0 to ~5 ng/day).
+        tr = SymmetricalLogTransform(base=10, linthresh=1, linscale=1)
+        u = tr.transform(xs)
+        slope, icpt = np.polyfit(u, np.log(ys), 1)
+        zu = np.linspace(u.min(), u.max(), 200)
+        ax.plot(tr.inverted().transform(zu), np.exp(icpt + slope * zu), "--", color="#f4777f", linewidth=1.5)
     lo = np.log10(ax.get_ylim()[0]); hi = np.log10(ys.max())
     ax.set_ylim(top=10 ** (lo + (hi - lo) / 0.72))
 
