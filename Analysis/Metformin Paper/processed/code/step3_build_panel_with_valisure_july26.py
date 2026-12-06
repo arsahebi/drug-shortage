@@ -8,10 +8,15 @@ Extends step2_panel_july26.csv (NDC × FEI × inspection event) to:
 
 Valisure raw sources
 --------------------
-  Valisure_2024_raw.xlsx  "2020 Testing Data"         → NDMA + DMF; multiple lots → MAX
-  Valisure_2024_raw.xlsx  "2022 Testing Data - Actual" → NDMA + DMF; multiple lots → MAX
+  Valisure_2024_raw.xlsx  "2020 Testing Data"         → NDMA + DMF
+  Valisure_2024_raw.xlsx  "2022 Testing Data - Actual" → NDMA + DMF
   Valisure_2024_raw.xlsx  "2024 Testing Data"          → DMF only (no NDMA in 2024)
   Testing Data_DoD ...    "Metformin"                  → Difference Factor (2024 only)
+
+Multiple tested lots of one NDC in a year are combined with the MEAN across
+lots (Dec 6 2026, J Pharm Innov R&R, R2 Results 6). Before that the panel used
+the MAX (worst lot); set LOT_AGG=max to rebuild that version. 10 of the 110
+NDC-years in the manual analysis sample have more than one lot.
 
 ND  → 0   |   <LOQ / BLOQ → 151.54   (consistent with original Sheet1 treatment)
 
@@ -86,10 +91,16 @@ def parse_qual(x, nd_val=0.0, loq_val=LOQ_VAL) -> float:
         return np.nan
 
 
-def safe_max(series: pd.Series) -> float:
-    """Max of parse_qual values; NaN if all NaN."""
+LOT_AGG = os.environ.get("LOT_AGG", "mean")   # how multiple lots are combined
+assert LOT_AGG in ("mean", "max"), LOT_AGG
+
+
+def lot_agg(series: pd.Series) -> float:
+    """Mean (or max, if LOT_AGG=max) of parse_qual values across lots; NaN if all NaN."""
     vals = series.apply(parse_qual).dropna()
-    return vals.max() if len(vals) else np.nan
+    if not len(vals):
+        return np.nan
+    return vals.mean() if LOT_AGG == "mean" else vals.max()
 
 
 # ── 1a. Valisure 2020 ─────────────────────────────────────────────────────────
@@ -103,8 +114,8 @@ qual20 = (
     df20.dropna(subset=['ndc11_bare'])
     .groupby('ndc11_bare', as_index=False)
     .agg(
-        ndma            =('NDMA Daily Intake (ng/day)', safe_max),
-        dmf             =('DMF Daily Intake (ng/day)',  safe_max),
+        ndma            =('NDMA Daily Intake (ng/day)', lot_agg),
+        dmf             =('DMF Daily Intake (ng/day)',  lot_agg),
         strength        =('strength', 'first'),
         valisure_firm   =('Firm',        'first'),
         valisure_labeler=('Distributor', 'first'),
@@ -125,8 +136,8 @@ qual22 = (
     df22.dropna(subset=['ndc11_bare'])
     .groupby('ndc11_bare', as_index=False)
     .agg(
-        ndma            =('NDMA (ng/Max Daily Dose)', safe_max),
-        dmf             =('DMF (ng/Max Daily Dose)',  safe_max),
+        ndma            =('NDMA (ng/Max Daily Dose)', lot_agg),
+        dmf             =('DMF (ng/Max Daily Dose)',  lot_agg),
         strength        =('Strength', 'first'),
         valisure_firm   =('Firm',     'first'),
         valisure_labeler=('Labeler',  'first'),
@@ -147,7 +158,7 @@ qual24 = (
     df24.dropna(subset=['ndc11_bare'])
     .groupby('ndc11_bare', as_index=False)
     .agg(
-        dmf             =('DMF (ng/DAY) Valisure', safe_max),
+        dmf             =('DMF (ng/DAY) Valisure', lot_agg),
         strength        =('Strength',  'first'),
         valisure_firm   =('Firm',      'first'),
         valisure_labeler=('Labeler',   'first'),
@@ -160,12 +171,13 @@ qual24['ValisureYear'] = 2024
 # Difference Factor from DoD supplemental file
 df_dod = pd.ExcelFile(DOD).parse('Metformin', header=1, dtype=str)
 df_dod['ndc11_bare'] = df_dod['NDC'].apply(to_ndc11_bare)
+# One row per tested lot; two NDCs have two lots. Combined the same way as NDMA/DMF.
+df_dod['diff_factor'] = pd.to_numeric(df_dod['Difference Factor'], errors='coerce')
 dod_diff = (
     df_dod.dropna(subset=['ndc11_bare'])
-    [['ndc11_bare', 'Difference Factor']]
-    .drop_duplicates('ndc11_bare')
+    .groupby('ndc11_bare', as_index=False)['diff_factor']
+    .agg('mean' if LOT_AGG == 'mean' else 'max')
 )
-dod_diff['diff_factor'] = pd.to_numeric(dod_diff['Difference Factor'], errors='coerce')
 
 qual24 = qual24.merge(dod_diff[['ndc11_bare', 'diff_factor']], on='ndc11_bare', how='left')
 QUAL_COLS = ['ndc11_bare', 'ValisureYear', 'ndma', 'dmf', 'diff_factor', 'strength',
