@@ -739,7 +739,17 @@ def _valisure_formulation_lookup():
     out = pd.concat(frames, ignore_index=True).dropna(subset=["IR_ER"])
     out["NDC11"] = out["NDC11"].astype(str).str.strip()
     out = out.drop_duplicates(["NDC11", "TestYear"])
-    return {(r.NDC11, r.TestYear): r.IR_ER for r in out.itertuples()}
+    lookup = {(r.NDC11, r.TestYear): r.IR_ER for r in out.itertuples()}
+    # A year whose sheet leaves the formulation blank takes the label Valisure
+    # gave the same NDC in another year (labels never differ across years, see
+    # above). Only case in the data: Aurobindo 65862-0008-01 in 2024, labeled IR
+    # in 2020 and 2022 and listed as a film-coated tablet in the FDA NDC
+    # directory (J Pharm Innov R&R, Dec 2026).
+    by_ndc = out.groupby("NDC11")["IR_ER"].first()
+    for ndc, form in by_ndc.items():
+        for year in (2020, 2022, 2024):
+            lookup.setdefault((ndc, year), form)
+    return lookup
 
 
 _REDICA_COUNTRY_CACHE = None
