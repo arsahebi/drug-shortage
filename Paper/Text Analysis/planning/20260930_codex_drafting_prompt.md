@@ -39,7 +39,7 @@ caveat instead of a hole in the main argument.
 
 ## 2. The exemplar to follow
 
-`Paper/Text Analysis/s41746-026-02353-7.pdf` — Li et al., *npj Digital Medicine* 2026;9:221,
+`Paper/Text Analysis/reference_papers/Li_et_al_2026_Scaling_medical_device_regulatory_science.pdf` — Li et al., *npj Digital Medicine* 2026;9:221,
 "Scaling medical device surveillance with LLMs." Read it first. It is the structural model,
 published in the target journal, doing the same class of work (LLM extraction from regulatory
 free text, validated against human annotation, then applied at scale).
@@ -107,12 +107,12 @@ Do not write from the numbers alone. The reasoning matters and much of it is onl
   — why the outcome is a per-facility relative change rather than a raw count. 88.6% of AE
   variance is between-facility; this fix is essential to the Methods.
 - `Analysis/Text Analysis/eval/results_and_notes/20260909_session_handoff.md`
-- `Paper/Text Analysis/20260929_Exemplar_Paper_Analysis.docx` — structural comparison against
+- `Paper/Text Analysis/planning/20260929_Exemplar_Paper_Analysis.docx` — structural comparison against
   the exemplar, including where we match and where we fall short.
-- `Paper/Text Analysis/20260928_Draft_Completion_Plan.docx`
-- `Paper/Text Analysis/20260928_Potential_Journals.docx` — journal fit reasoning.
-- `Paper/Text Analysis/20260805_v2_prompt_calibration_and_model_comparison.docx`
-- `Paper/Text Analysis/20260629_483_LLM_Prompts_Expert_Review_YI.docx` — pharmacist expert review
+- `Paper/Text Analysis/planning/20260928_Draft_Completion_Plan.docx`
+- `Paper/Text Analysis/planning/20260928_Potential_Journals.docx` — journal fit reasoning.
+- `Analysis/Text Analysis/eval/protocols/20260805_v2_prompt_calibration_and_model_comparison.docx`
+- `Analysis/Text Analysis/eval/protocols/20260629_483_LLM_Prompts_Expert_Review_YI.docx` — pharmacist expert review
   that drove the v2 prompt. Cite this as expert validation of the schema.
 - `Analysis/Text Analysis/eval/sent_to_abdel/483_Labeling_Rules_v2.docx` — the human
   annotation protocol, identical in content to the LLM prompt. Appendix material.
@@ -131,14 +131,14 @@ Do not write from the numbers alone. The reasoning matters and much of it is onl
   `silent_problem_groups.csv`, `lag_correlation_table.csv`
 
 **Prompt development history (how the signals were derived)**
-- `Paper/Text Analysis/20260629_483_LLM_Prompts_Expert_Review_YI.docx` and
+- `Analysis/Text Analysis/eval/protocols/20260629_483_LLM_Prompts_Expert_Review_YI.docx` and
   `20260629_483_LLM_Prompts_Expert_Review.docx` — **the pharmacist expert review by Yelena
   Ionova that produced the v2 schema.** This is where the field definitions come from. The v1
   blanket exclusion of oral solid dose was found to miss real risk for narrow-therapeutic-index
   drugs, oral oncology, and nitrosamine products, which is why patient-risk scenario (a2) exists.
   Cite this as expert validation of the schema and describe it in Methods. Do not present the
   categories as if we invented them unaided.
-- `Paper/Text Analysis/20260805_v2_prompt_calibration_and_model_comparison.docx` — v2 calibration
+- `Analysis/Text Analysis/eval/protocols/20260805_v2_prompt_calibration_and_model_comparison.docx` — v2 calibration
   and the first Claude/GPT comparison.
 - `Meeting/ALison & Yelena - Redica - 07-07-2025.docx` — Redica data provenance.
 - `Analysis/Text Analysis/eval/prompt_debug_reruns/*.csv` — eleven re-run files

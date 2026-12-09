@@ -13,7 +13,7 @@ You are revising an existing research manuscript for **npj Digital Medicine**. W
 The manuscript is `Paper/Text Analysis/manuscript_483_text_patient_harm.tex`. Its tables are
 built by `Paper/Text Analysis/generate_manuscript_tables.py` into
 `Paper/Text Analysis/generated_tables/*.tex`. The earlier drafting brief is
-`Paper/Text Analysis/20260930_codex_drafting_prompt.md`. Read it for background, but **this
+`Paper/Text Analysis/planning/20260930_codex_drafting_prompt.md`. Read it for background, but **this
 prompt supersedes it wherever they disagree** (listed in section 1).
 
 ## 1. What changed since the September 30 brief

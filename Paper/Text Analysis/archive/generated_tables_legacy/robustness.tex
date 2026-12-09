@@ -1,0 +1,13 @@
+% Generated from Data/99 - Outputs - Text Analysis/vai_signal_validation/outputs/models/ablation_metrics_anda_pp.csv and Data/99 - Outputs - Text Analysis/vai_signal_validation/outputs/models/ablation_metrics_anda_pp_prodsys.csv; run generate_manuscript_tables.py.
+\begin{table}[ht]
+\centering\small
+\caption{Exploratory text-only robustness comparison in the clean ANDA panel. Product-system restriction reduces the sample; these are not paired folds. Fold-based 95\% t intervals are descriptive.}
+\label{tab:robustness}
+\begin{tabular}{llrrrl}\toprule
+Text set & Classifier & $n$ & AUC & Fold SD & 95\% CI; $p$ \\\midrule
+All systems & LR & 143 & 0.567 & 0.074 & 0.464--0.669; 0.073 \\
+All systems & RF & 143 & 0.648 & 0.116 & 0.487--0.810; 0.032 \\
+Product systems & LR & 119 & 0.564 & 0.092 & 0.436--0.693; 0.118 \\
+Product systems & RF & 119 & 0.639 & 0.073 & 0.539--0.740; 0.009 \\
+\bottomrule\end{tabular}
+\end{table}

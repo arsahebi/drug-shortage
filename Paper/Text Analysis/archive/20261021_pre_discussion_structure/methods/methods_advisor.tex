@@ -1,0 +1,37 @@
+\section{Methods}
+\label{sec:methods}
+\newcommand{\methodplaceholder}[1]{\par{\small\color{gray}\textbf{[Placeholder:} #1\textbf{]}}\par}
+\noindent\textit{Draft outline for advisor review. Detailed Methods are retained in the complete working version.}
+
+\paragraph{Data and study units.}
+We analyzed Redica-provided FDA Form 483 observations, grouped by facility
+and inspection date. FDA classifications describe the inspection outcome.
+FAERS adverse-event and product-problem reports were linked to facilities
+through application numbers using ProPublica Rx Inspector\cite{ProPublica2025RxInspector}.
+\methodplaceholder{Source versions, coverage and access terms.}
+\methodplaceholder{Inspection eligibility, cohort flow and linkage details.}
+
+\paragraph{LLM extraction and evaluation.}
+Claude coded observations using an expert-informed instrument with
+FDA-informed manufacturing categories and study-defined fields.
+The observation-level fields were aggregated into inspection signals.
+Evaluation used blinded human labels, hidden repeat observations, a second
+LLM and keyword rules for selected concepts.
+\methodplaceholder{Field definitions, prompt development and aggregation rules.}
+\methodplaceholder{Model configurations, output checks and supporting-text protocol.}
+\methodplaceholder{Annotation sampling, agreement metrics and uncertainty.}
+
+\paragraph{Inspection and outcome comparisons.}
+We compared inspection profiles within FDA classifications and examined
+subsequent changes in FAERS reporting. Predictive comparisons used the
+original three-category FDA classification and separated facilities between
+training and evaluation. The product-defect comparison was exploratory.
+\methodplaceholder{Outcome definitions, reporting windows and deduplication.}
+\methodplaceholder{Statistical models, grouped evaluation and multiple comparisons.}
+\methodplaceholder{Sensitivity analyses and additional outcome sources.}
+
+\paragraph{Ethics and reproducibility.}
+\leavevmode\par
+\methodplaceholder{Ethics review, data-use permissions and required declarations.}
+\methodplaceholder{Software environment, frozen analysis manifest and supplementary documentation.}
+
