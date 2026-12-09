@@ -1,0 +1,24 @@
+% Generated from Analysis/Text Analysis/eval/results_and_notes/round2_agreement_claude_vs_gpt.csv; Analysis/Text Analysis/eval/results_and_notes/round2_test_retest.csv; run generate_manuscript_tables.py.
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Round-2 held-out agreement with the blinded annotator and annotator test--retest agreement. Values are percentages with 95\% confidence intervals. Field-level intervals are Wilson intervals; pooled intervals bootstrap observations. Pooled denominators are 550 and 220 labels, respectively. The two alternative severity recodings are excluded from the 11-field pooled statistic.}\label{tab:round2}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.3cm}ll}
+\toprule
+Field & Claude, 50 observations & Retest, 20 observations \\\midrule
+Manufacturing system & 78.0 (64.8, 87.2) & 85.0 (64.0, 94.8) \\
+Severity, four tiers & 52.0 (38.5, 65.2) & 80.0 (58.4, 91.9) \\
+Severity, three tiers & 64.0 (50.1, 75.9) & 85.0 (64.0, 94.8) \\
+Severity, Critical/Major split & 82.0 (69.2, 90.2) & 90.0 (69.9, 97.2) \\
+Scope & 68.0 (54.2, 79.2) & 80.0 (58.4, 91.9) \\
+Root cause & 68.0 (54.2, 79.2) & 75.0 (53.1, 88.8) \\
+Remediation & 80.0 (67.0, 88.8) & 100.0 (83.9, 100.0) \\
+Repeat finding & 98.0 (89.5, 99.6) & 90.0 (69.9, 97.2) \\
+Patient risk & 78.0 (64.8, 87.2) & 85.0 (64.0, 94.8) \\
+Confirmed contamination & 92.0 (81.2, 96.8) & 80.0 (58.4, 91.9) \\
+Contamination-control risk & 90.0 (78.6, 95.7) & 90.0 (69.9, 97.2) \\
+Investigation failure & 86.0 (73.8, 93.0) & 95.0 (76.4, 99.1) \\
+Data integrity & 84.0 (71.5, 91.7) & 90.0 (69.9, 97.2) \\
+Pooled, 11 fields (raw severity) & 79.5 (74.7, 83.8) & 86.4 (79.5, 91.8) \\
+\bottomrule\end{tabular}
+\par\smallskip\raggedright\footnotesize Four rules changed between rounds (data integrity, patient risk and the two contamination flags). Test--retest is a consistency reference, not an accuracy ceiling. There is one human annotator.
+\end{table}

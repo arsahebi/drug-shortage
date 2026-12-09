@@ -1,0 +1,34 @@
+% Generated from Analysis/Text Analysis/eval/results_and_notes/round2_keyword_human_metrics.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.5cm}lrlrrr}
+\caption{Post hoc comparison against the same primary human labels on 50 held-out observations. Agreement and post-stratified agreement are percentages; intervals are Wilson 95\% intervals. Human-positive counts repeat across methods. FP and FN denote false positives and false negatives relative to this single annotator.}\label{tab:keyword_human}\\
+\toprule
+Concept & Method & $n_+$ & Agreement (95\% CI) & FP & FN & Weighted \\\midrule
+\endfirsthead
+\multicolumn{7}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Concept & Method & $n_+$ & Agreement (95\% CI) & FP & FN & Weighted \\\midrule
+\endhead
+\midrule\multicolumn{7}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Confirmed contamination & Keyword & 3 & 62 (48.2--74.1) & 17 & 2 & 62.0 \\
+Confirmed contamination & Claude & 3 & 92 (81.2--96.8) & 4 & 0 & 95.1 \\
+Confirmed contamination & GPT-5-mini & 3 & 92 (81.2--96.8) & 4 & 0 & 95.1 \\
+Contamination: confirmed or risk & Keyword & 15 & 74 (60.4--84.1) & 8 & 5 & 76.1 \\
+Contamination: confirmed or risk & Claude & 15 & 86 (73.8--93.0) & 6 & 1 & 90.9 \\
+Contamination: confirmed or risk & GPT-5-mini & 15 & 68 (54.2--79.2) & 15 & 1 & 72.3 \\
+Patient risk & Keyword & 2 & 78 (64.8--87.2) & 11 & 0 & 79.0 \\
+Patient risk & Claude & 2 & 78 (64.8--87.2) & 11 & 0 & 79.4 \\
+Patient risk & GPT-5-mini & 2 & 70 (56.2--80.9) & 15 & 0 & 64.6 \\
+Data integrity & Keyword & 11 & 78 (64.8--87.2) & 2 & 9 & 79.4 \\
+Data integrity & Claude & 11 & 84 (71.5--91.7) & 7 & 1 & 86.2 \\
+Data integrity & GPT-5-mini & 11 & 90 (78.6--95.7) & 4 & 1 & 88.9 \\
+Investigation finding & Keyword & 14 & 92 (81.2--96.8) & 4 & 0 & 87.6 \\
+Investigation finding & Claude & 14 & 86 (73.8--93.0) & 6 & 1 & 81.5 \\
+Investigation finding & GPT-5-mini & 14 & 84 (71.5--91.7) & 7 & 1 & 77.8 \\
+Repeat finding & Keyword & 1 & 96 (86.5--98.9) & 1 & 1 & 97.5 \\
+Repeat finding & Claude & 1 & 98 (89.5--99.6) & 1 & 0 & 98.8 \\
+Repeat finding & GPT-5-mini & 1 & 98 (89.5--99.6) & 1 & 0 & 98.8 \\
+\end{longtable}
+\noindent\footnotesize Five individual binary concepts and a combined contamination target are evaluated, not all 11 fields. The combined target is positive if either confirmed contamination or contamination risk is labeled positive. The same contamination vocabulary rule is applied to both targets; it does not distinguish a documented event from a control deficiency. Weights reuse the original exclusive sampling strata and target the 1,017 non-development observations. Patient risk has only two human-positive examples, confirmed contamination three, and repeat finding one; high agreement can reflect many negative labels. No pooled estimate is reported because the contamination comparisons overlap.\par
+\endgroup

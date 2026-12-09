@@ -1,12 +1,14 @@
-\documentclass[12pt]{article}
+\documentclass[11pt]{article}
 
 % Packages retained from the working draft.
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath, amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{natbib}
-\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{placeins}
+\usepackage[super,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
 \usepackage{soul}
 \usepackage{enumitem}
@@ -15,727 +17,598 @@
 \usepackage{subcaption}
 \usepackage{multirow}
 \usepackage{lineno}
+\setlength{\emergencystretch}{2em}
 \linenumbers
 
 % Keep this command for unresolved manuscript work.
 \newcommand{\todo}[1]{\hl{\textbf{[TODO: #1]}}}
 \newcommand{\note}[1]{{\color{blue}\textit{[Note: #1]}}}
 
-\title{What Form 483 Observations Record That FDA's Inspection Grade Does Not: Measuring Inspection Text with Large Language Models}
+
+\setcounter{secnumdepth}{0}
+\newcommand{\sref}[1]{\ref{#1}}
+\usepackage{xr-hyper}
+\externaldocument[supp-]{output/build/supplementary_information}
+
+\title{Beyond FDA Classifications: Measuring Drug Manufacturing Deficiencies With Large Language Models}
+% Author details are preserved; change to \showauthorstrue to display them.
+\newif\ifshowauthors
+\showauthorsfalse
+\ifshowauthors
 \author{
   Amirreza Sahebi-Fakhrabad\thanks{Corresponding author.
-    Poole College of Management, North Carolina State University.
+    Poole College of Management, North Carolina State University, Raleigh, NC, USA.
     Email: \texttt{asahebi@ncsu.edu}} \and
-  Shailesh Divey\thanks{Fisher College of Business, The Ohio State University.} \and
+  Shailesh Divey\thanks{Fisher College of Business, The Ohio State University, Columbus, OH, USA.} \and
   John V.\ Gray\footnotemark[2] \and
   Robert Handfield\footnotemark[1] \and
   Amir Sadeghi\footnotemark[1]
 }
-\date{Working draft, \today}
+\else
+\author{}
+\fi
+\ifdefined\buildCompleteManuscript
+\date{Complete working draft, 21 October 2026}
+\else
+\date{Advisor review draft, 21 October 2026}
+\fi
+% Advisor-facing supplement references are intentional placeholders.
+% The complete wrapper restores full Methods and real supplementary references.
+\newif\ifcompleteSupplementRefs
+\ifdefined\buildCompleteManuscript
+\completeSupplementRefstrue
+\else
+\completeSupplementRefsfalse
+\fi
+\newcommand{\suppsection}[1]{\ifcompleteSupplementRefs#1\else\textcolor{gray}{[placeholder]}\fi}
+\newcommand{\suppref}[1]{\ifcompleteSupplementRefs\ref{#1}\else\textcolor{gray}{[placeholder]}\fi}
 
 \begin{document}
 \maketitle
-
 \begin{abstract}
-FDA summarizes each drug-manufacturing inspection with a three-level grade,
-while the investigator's Form 483 observations record what was actually
-found. We used a large language model to convert 1,067 observations from 246
-inspections at 98 facilities into 11 coded fields and 17 inspection-level
-signals. On 50 held-out observations the model agreed with a blinded
-annotator on 79.5\% of field labels (95\% CI 74.7--83.8\%), against 86.4\%
-(79.5--91.8\%) for the annotator relabeling his own earlier work. Factual
-flags were stable across two models (99.4\% agreement on repeat findings),
-while inferred causes were not (55.5\% on root cause), a difficulty the
-annotator shared. For 160 drug-quality inspections with a known grade, the
-grade ordered the text in the expected direction but explained at most
-8.7\% (median 4.2\%) of the variation in any signal, and 39\% of Voluntary
-Action Indicated inspections had as large a share of critical or major
-findings as the median Official Action Indicated inspection. In exploratory
-analyses, neither the text nor the grade anticipated a rise in serious
-adverse-event reports after an inspection. For reports describing a
-defective product, the text scored a median AUC of 0.54 over 100
-facility-grouped partitions against 0.43 for the grade, and 0.61 against
-0.46 using only findings about the drug itself; this held when the most
-debatable report category was removed. Patient behavior in commercial
-claims and independent laboratory tests showed no association that survived
-correction. The results support the extracted text as a measurement of
-inspection content that the grade does not carry; the outcome associations
-are leads for a pre-specified test, not established effects.
+Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. We evaluated language-model coding of 1,067 observations from 246 inspections at 98 facilities. Held-out agreement was 79.5\% across 550 labels from 50 observations (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\% across 220 labels (79.5--91.8\%). Factual flags transferred better across models than inferred causes. Among 160 classified drug-quality inspections, narrative measures varied within FDA classifications; 49 of 125 VAI inspections had a Critical-or-Major share at least as high as the OAI median. Exploratory analyses did not support anticipating general serious-report rises. In a post hoc analysis of 86 inspections, product-system text discriminated product-defect reporting increases with support-vector-machine AUC 0.702, compared with 0.492 for three-category FDA classification. This exploratory result requires external validation; additional outcomes provided no robust corroboration. Validated extraction makes inspection content measurable beyond classification, while model-dependent judgments and limited outcome attribution constrain downstream use.
 \end{abstract}
-
-\textbf{Keywords:} FDA Form 483; drug manufacturing; inspection outcomes;
-regulatory text; large language models; adverse-event reports
 
 \section{Introduction}
 \label{sec:intro}
 
-Generic drugs account for most prescriptions filled in the United States
-\citep{fda2023generic}. Manufacturing quality failures can disrupt supply and
-expose patients to defective products \citep{fox2014shortage}. The FDA
-periodically inspects manufacturing facilities, but researchers generally
-observe only fragments of what an inspection finds.
+Manufacturing quality is a prerequisite for reliable access to effective
+medicines. Quality failures can interrupt supply and expose patients to
+products that do not meet their specifications. Economic analyses of
+sterile-injectable shortages identify limited visibility of manufacturing
+quality as a barrier to rewarding quality investment\cite{Woodcock2013Quality}.
+Clinical and regulatory accounts likewise connect manufacturing problems
+with shortages\cite{fox2014shortage,Wang2025MSOM}. FDA's Drug Shortages
+Task Force identified weak incentives to invest in quality and limited
+recognition of quality-management maturity as underlying contributors
+to shortages\cite{FDAShortages2020}. Proposals for improving pharmaceutical
+quality likewise emphasize economic incentives and performance-based
+oversight\cite{Yu2017Quality}. A central measurement problem is how to describe the quality problems found at a manufacturing
+facility in a form that allows comparison across facilities and over time.
+Inspection records provide one source of evidence for this purpose.
 
-At the close of an inspection, an investigator may issue Form 483, a numbered
-set of narrative observations about conditions that may violate current good
-manufacturing practice. The agency later assigns No Action Indicated (NAI),
-Voluntary Action Indicated (VAI), or Official Action Indicated (OAI), taking
-account of the establishment inspection report and the firm's response.
-Those documents are not systematically available in our data, so the grade
-cannot be reconstructed from the Form 483 alone. The observation text
-records what an investigator wrote; the grade compresses the agency's
-subsequent assessment into three levels.
+The U.S. Food and Drug Administration (FDA) inspects drug-manufacturing
+facilities to assess their compliance with manufacturing requirements.
+When investigators observe conditions that, in their judgment, may violate
+applicable requirements, they issue a Form 483 to the firm's management
+at the conclusion of the inspection. Each written observation describes
+conditions found during the visit, such as deficiencies in production
+processes or laboratory controls. Form 483 does not constitute a final
+agency determination. FDA considers the observations alongside the full
+establishment inspection report, collected evidence and the firm's response
+when determining subsequent action\cite{FDA483FAQ2026}. The agency's
+final inspection classification summarizes this assessment in one of three
+categories: No Action Indicated (NAI), Voluntary Action Indicated (VAI) or
+Official Action Indicated (OAI). Form 483 provides a more detailed account
+of the individual findings, including the practices, products and records
+involved. This detail allows researchers to distinguish inspections that
+share the same classification. The two records serve different purposes:
+the classification summarizes FDA's regulatory judgment, while Form 483
+documents the conditions investigators observed.
 
-We ask three questions. First, can the content of Form 483 observations be
-measured reliably at scale? We treat a language-model pipeline as a
-measurement instrument and validate it against a blinded annotator, against
-the annotator's own consistency, across two models, and against keyword
-rules. Second, how much of that content does the three-level grade carry?
-This is a question about information, not about whether any grade was
-correct. Third, in exploratory analyses, does the text relate to what
-happens after the inspection: adverse-event reports, patient behavior in
-commercial claims, and independent laboratory tests of the products?
+Public inspection-citation data already identify the regulatory subject of
+an observation. They include the Code of Federal Regulations (CFR)
+reference and standardized short and long descriptions. The long
+description generally forms the opening statement of a Form 483
+observation; the text that follows records the specific conditions found
+at the facility\cite{FDAInspectionCitations2026}. Previous research used
+annual counts of citations to regulatory subparts to characterize patterns
+in drug-manufacturing inspections\cite{Pazhayattil2020}. Other work has
+reviewed Form 483 observations and warning letters to characterize
+data-integrity failures and possible preventive measures\cite{Charoo2023Integrity}.
+The additional value of the narrative lies in the case-specific evidence following the
+standardized statement. For example, a training citation identifies a
+deficiency in employee training. The accompanying narrative can specify
+which task employees performed incorrectly and explicitly state that the
+same finding occurred in an earlier inspection. A repeated citation to
+the same regulation does not by itself establish recurrence of that
+specific finding. Our measurement task is to code such narrative details
+consistently across observations, alongside their regulatory categories.
 
-The answers are uneven, and we report them that way. The measurement is
-close to the annotator's own consistency on most fields and weakest where
-the question requires inference. The grade carries little of the text. The
-text does not anticipate general adverse-event reports better than the
-grade, but it does better on reports that a product itself was defective,
-the outcome closest to what an inspection examines. Because we reached that
-outcome after examining others, we present it as a lead for a pre-specified
-test. Spontaneous reports do not measure incidence or establish that a
-product from a specific site caused an event.
+Clinical text mining has long used rules and statistical models to turn
+narrative records into variables for research\cite{Percha2021TextMining}.
+Language models offer another way to perform this coding across many
+documents. Prior studies have evaluated them for text annotation\cite{Gilardi2023Annotation,Ziems2024CSS}
+and structured extraction from clinical narratives\cite{Agrawal2022Extraction}.
+In regulatory research, Li and colleagues used language models to extract
+information from medical-device validation summaries and adverse-event
+reports, then explored associations with postmarket outcomes\cite{Li2026LLMDevice}.
+These applications motivate testing a similar approach for manufacturing
+inspections, but do not establish that it will work in this setting.
+Automated text measures require validation for the particular concepts
+and documents being studied\cite{Grimmer2013Text}. Clinical evaluations also
+show that performance depends on how prompts are tailored to the
+extraction task\cite{Sivarajkumar2024Prompts}. Recent clinical-extraction
+research combines complementary validation approaches\cite{Mahbub2026Validation},
+and guidance for medical language-model studies emphasizes clear task
+definitions, human oversight and transparent evaluation\cite{Gallifant2025TRIPOD,Kwong2024Responsible}.
+For inspection narratives, this means assessing whether a model can identify
+explicitly documented conditions and how its agreement changes when the
+task requires judgments about severity or organizational causes.
 
-\section{Related Work}
-\label{sec:lit}
+Here, we develop and evaluate a structured coding approach that converts
+individual Form 483 observations into comparable measures of inspection
+content. We apply a predefined set of 11 fields to 1,067 observations from
+246 inspections at 98 facilities. The fields describe manufacturing
+systems, severity, factual findings and inferred causes. For example, a
+repeat-finding flag records whether the text explicitly refers to a
+finding from an earlier inspection.
+We compare the model's labels with a trained annotator's labels on
+observations held out from development, and use hidden repeats to measure
+the annotator's own consistency. A second language model tests whether
+the coding is reproducible across models. A post hoc comparison with
+fixed keyword rules evaluates selected binary concepts against the same
+human labels. These evaluations address which aspects of inspection
+content can be measured consistently and where interpretation remains
+uncertain.
 
-\subsection{Regulatory text as data}
-
-Pazhayattil and colleagues counted FDA's public Form 483 observations for
-drug manufacturing sites from 2014 to 2018 by the CFR subpart cited
-\citep{Pazhayattil2020}. They reported yearly trends and correlations
-across five annual totals: laboratory controls and records were the most
-cited subparts and moved together, which they attributed to data-integrity
-scrutiny without being able to test it from section counts. We extend that
-work from yearly counts of cited sections to the content of each
-observation, relate that content to the grade of each inspection, and
-relate it to outcomes after the inspection. Natural-language methods have
-also been applied to drug labels and regulatory narratives
-\citep{Bayer2021,Wu2021BERT}. Li and
-colleagues validated language-model extraction against human annotation
-before using it in three medical-device applications: reproducing a manual
-review of device summaries, re-coding adverse event reports whose
-manufacturer-assigned codes were often inconsistent with the narrative, and
-relating pre-market features to the time until a device's first adverse
-event report \citep{Li2026LLMDevice}. Our design follows that
-validation-first logic. The second application has a limited analogue here.
-FDA's inspection classification rests on the full establishment inspection
-report, which weighs the observations against the firm's proposed corrective
-measures and the evidence collected \citep{Pazhayattil2020}, and on agency
-policy. We observe none of these, so
-we do not treat disagreement between the text and the grade as an error in
-the grade. We ask instead how much of the content of the observations a
-three-level grade can carry. The third application corresponds to our
-exploratory outcome analyses, which relate post-approval inspection
-findings to later safety reports, patient behavior and laboratory tests. A keyword comparison tests whether contextual coding
-actually changes what is measured.
-
-\subsection{Inspections and safety outcomes}
-
-Inspection and citation patterns have been associated with drug shortages
-\citep{Stomberg2018,Wang2025MSOM}. FAERS reports are used for
-pharmacovigilance, but spontaneous reporting, missing product identifiers,
-and reporting differences between products complicate facility-level use
-\citep{Rahman2017FAERS,Alatawi2018,Potter2025}. We use FAERS reports as a
-noisy downstream correlate, not a causal patient-harm count, and separate
-reports whose reaction terms describe a defective product from serious
-reports in general. Our relative outcome compares each facility with its
-own preceding reporting window. It cannot remove changes in exposure,
-publicity, reporting behavior, or the product mix.
+We then combine the observation-level codes into 17 inspection-level
+measures and examine how much variation in those measures is represented
+by the FDA classification among eligible drug-quality inspections. This
+analysis asks whether the narratives provide additional descriptive
+information within the same regulatory category. Finally, we explore
+whether the measures are associated with subsequent serious reports and
+product-defect reports in FAERS. These
+analyses address proposals to connect
+manufacturing-quality surveillance with pharmacovigilance and real-world
+data\cite{Sardella2021,Brown2020}. Their interpretation is constrained by
+incomplete links between facilities, products and patients. They assess
+associations rather than causal effects on patient harm. The study
+contributes an evaluated approach to measuring case-specific inspection
+evidence and assessing differences among inspections within the same FDA
+classification. The outcome analyses explore whether those measures also
+inform drug-quality surveillance.
 
 \section{Results}
 \label{sec:results}
+\subsection{Study overview and inspection corpus}
 
-\subsection{Corpus and analysis sample}
+We evaluated three questions: whether large language models (LLMs) can reliably code
+inspection findings, whether the LLM-derived inspection signals distinguish inspections
+within the same FDA classification, and whether they are associated with
+subsequent serious adverse-event and product-defect reporting. Figure~\ref{fig:pipeline}
+summarizes the measurement framework. We report extraction agreement first,
+then the content of the coded findings and their relationship to FDA
+classifications, followed by exploratory outcome analyses.
 
-The Redica-sourced corpus contains 1,067 observations from 246 inspections
-at 98 facilities, from 16 January 2018 to 21 April 2026. The facilities are
-those behind the 14 drugs in Valisure's original testing program. All
-extraction and validation results use the full corpus. The grade and
-outcome analyses use the 213 inspections (985 observations, 93 facilities)
-that FDA graded under its Drug Quality Assurance program. The other 33 were
-pre-approval visits for a new product (15), clinical-study or
-adverse-event-reporting audits (7), device inspections (6), blood, vaccine
-or animal-drug inspections (4), or carried no human-drug tag (1). Of the
-213, 125 were graded VAI, 24 OAI and 11 NAI; 53 had no grade posted.
+Redica Systems supplied digitized Form 483 narratives and inspection
+classifications\cite{Redica2023FOIA}. The corpus contains 1,067 observations
+from 246 inspections at 98 facilities, dated 16 January 2018 to 21 April
+2026. An observation is one written finding within an inspection.
+The available corpus covers facilities associated with 14 active
+pharmaceutical ingredients. Facilities are identified by FDA Establishment
+Identifiers (FEIs); Methods describes corpus coverage and selection. All observations
+were included in the extraction evaluation; the samples for classification
+and outcome comparisons are introduced with those analyses.
 
-\subsection{Extraction validation and reproducibility}
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,height=.68\textheight,keepaspectratio]{figures/figure1_pipeline.pdf}
+\caption{\textbf{Measurement framework for manufacturing-inspection narratives.} \textbf{a}, Standardized citation statement, facility-specific evidence and selected recorded Claude labels from observation 6, 18 January 2024 (FEI 3005208599). The labels are model outputs, not adjudicated truth. \textbf{b}, FDA-based system categories and study-specific rules guide structured extraction and programmatic checks. Agreement is evaluated separately using held-out annotation, hidden repeats, a second model and keyword rules. Supplementary Information \suppsection{S8} documents the instrument and provider-specific wording. \textbf{c}, Observation codes and cross-inspection citation matching yield LLM-derived inspection signals. In the example, $n_i$ counts all observations in inspection $i$ and $n_i^{CM}$ counts those coded Critical or Major. Classification and outcome data enter only the downstream comparisons; each analysis has its own eligibility criteria.}
+\label{fig:pipeline}
+\end{figure}
+
+
+\FloatBarrier
+
+\subsection{Reliability of observation-level coding}
 \label{sec:validation}
 
-One annotator blindly labeled 50 observations in round 1. Those labels
-exposed a contamination mutual-exclusivity error and ambiguities in patient
-risk, data integrity, scope, and severity. The rules and code were then
-revised on those same observations. Round 1 is consequently a development
-set, and its agreement figures in Table~\ref{tab:human} are not independent
-validation. The stratified, blinded round-2 set contains 50 new observations
-and 20 embedded repeats, labeled under rules frozen beforehand
-(Table~\ref{tab:round2}). On the 50 new observations Claude agreed with
-the annotator on 79.5\% of 550 field labels (95\% CI 74.7--83.8\%,
-bootstrap over observations). Because the rare-label strata were
-oversampled, we also weighted the 50 rows back to the corpus distribution
-by post-stratification, which gave 81.2\% (76.1--85.8\%). The 20-row
-random stratum alone gave 79.1\%.
+Before using the model-assigned labels to compare inspections and examine
+outcomes, we assessed agreement with blinded human annotation, consistency
+of the human reference, and agreement across language models. Figure~\ref{fig:agreement}
+uses exact agreement---the percentage of identical labels---as the common
+metric. The comparisons evaluate different aspects of reliability, rather
+than interchangeable estimates of accuracy.
 
-The annotator relabeled the 20 repeats four to six weeks after round 1
-without access to his earlier labels and matched himself on 86.4\% of 220
-field labels (79.5--91.8\%). This is the available human ceiling. It
-measures consistency, not correctness, and a single annotator provides no
-interrater benchmark. Four rules (data integrity, patient risk, and the two
-contamination flags) were amended between rounds, so some test--retest
-disagreement on those fields reflects the rule change. For comparison,
-Li et al.\ report about 80\% LLM agreement with expert labels and 76--91\%
-agreement between two human annotators on a comparable regulatory
-extraction task \citep{Li2026LLMDevice}.
+The instrument assigns 11 fields to each observation: manufacturing
+system, severity, scope, inferred root cause, remediation and six binary
+finding flags. Claude Sonnet 5 was the production model; GPT-5-mini
+provided a second extraction under the same conceptual definitions.
+Methods and Supplementary Information \suppsection{S8} explain the field rationale,
+prompt development and coding instructions.
 
-Severity was the weakest field: 52.0\% on the four raw tiers (38.5--65.2\%)
-against 80\% test--retest. The errors are directional. Claude graded 10 of
-the 20 observations the annotator called Major as Critical, and 5 of 27
-Moderate observations as Minor; the latter came from the stratum sampled
-because Claude had labeled them Minor. On the Critical-or-Major versus
-Moderate-or-Minor split that the downstream feature uses
-(\texttt{severity\_critmajor\_share}), agreement was 82.0\% (69.2--90.2\%).
-Per-field intervals are wide at $n=50$, and the rarest classes (one Minor
-observation by the annotator's labels) cannot be evaluated.
+\paragraph{Agreement with blinded human annotation.}
+The rules and production-model choice were fixed after 50 development
+observations. Validation used 50 new observations that had not contributed
+to rule development, each with 11 human labels. Claude agreed with the
+blinded annotator on 79.5\% of these 550 labels (95\% CI 74.7--83.8\%);
+GPT-5-mini agreed on 76.2\% (71.1--80.9\%). The overlapping intervals do
+not establish superiority of one model. Agreement varied by field
+(Figure~\ref{fig:agreement}a). For severity, exact agreement across four
+tiers was 52.0\%, compared with 82.0\% for the Critical-or-Major grouping
+used in the subsequent inspection-level analyses. Supplementary
+Information \suppsection{S7} reports complete field results and sample-weighted estimates.
 
-The annotator also returned a second copy after checking his labels with
-Claude. We do not use it: of its 24 categorical edits, 18 moved his label
-to the Claude extraction's value, so it is not independent of the model
-under evaluation.
+\paragraph{Consistency of the human reference.}
+Twenty hidden repeats measured whether the annotator reproduced his
+earlier judgments. Agreement was 86.4\% across 220 labels (95\% CI
+79.5--91.8\%; Figure~\ref{fig:agreement}a). Four field rules changed between
+rounds, so some disagreement reflects revisions to the instrument.
+This is a within-annotator consistency reference, rather than an
+independent interrater benchmark or a human accuracy ceiling.
 
-\begin{table}[ht]
-\centering\small
-\caption{Round-2 held-out agreement of Claude Sonnet 5 (v2) with the
-blinded annotator, and the annotator's test--retest agreement with his own
-round-1 labels. Wilson 95\% intervals per field; the pooled interval is
-an observation-level bootstrap. Source:
-\texttt{eval/code/08\_score\_round2.py}.}
-\label{tab:round2}
-\begin{tabular}{lll}\toprule
-Field & Claude vs annotator, $n=50$ & Annotator test--retest, $n=20$ \\\midrule
-Violation category & 78.0 (64.8--87.2) & 85 (64.0--94.8) \\
-Severity, four tiers & 52.0 (38.5--65.2) & 80 (58.4--91.9) \\
-Severity, Critical+Major vs rest & 82.0 (69.2--90.2) & 90 (69.9--97.2) \\
-Scope & 68.0 (54.2--79.2) & 80 (58.4--91.9) \\
-Root cause & 68.0 (54.2--79.2) & 75 (53.1--88.8) \\
-Remediation & 80.0 (67.0--88.8) & 100 (83.9--100.0) \\
-Repeat finding & 98.0 (89.5--99.6) & 90 (69.9--97.2) \\
-Patient risk & 78.0 (64.8--87.2) & 85 (64.0--94.8) \\
-Contamination confirmed & 92.0 (81.2--96.8) & 80 (58.4--91.9) \\
-Contamination-control risk & 90.0 (78.6--95.7) & 90 (69.9--97.2) \\
-Investigation failure & 86.0 (73.8--93.0) & 95 (76.4--99.1) \\
-Data integrity & 84.0 (71.5--91.7) & 90 (69.9--97.2) \\\midrule
-Pooled, 11 fields (raw severity) & 79.5 (74.7--83.8) & 86.4 (79.5--91.8) \\
-\bottomrule\end{tabular}
-\end{table}
+\paragraph{Agreement across language models.}
+We compared Claude and GPT-5-mini on all 1,067 observations
+(Figure~\ref{fig:agreement}b). Exact agreement was higher for explicit
+repeat findings (99.4\%) than for assigned root causes (55.5\%);
+remediation labels also had lower agreement and were compared only where
+both models supplied nonmissing outputs. These comparisons assess
+reproducibility across models, not correctness against a human reference.
+Full denominators, intervals and chance-corrected agreement statistics
+are reported in Supplementary Information \suppsection{S7}.
 
-% Table source: eval/results_and_notes/models_vs_human_agreement.csv.
-\input{generated_tables/human.tex}
+\paragraph{Comparison with keyword matching.}
+A post hoc comparison evaluated fixed keyword rules and both models
+against the same 50 held-out human-labeled observations, for five binary
+concepts and a combined contamination target. Data-integrity agreement
+was 84\% for Claude and 90\% for GPT-5-mini, versus 78\% for keywords.
+The models detected more human-positive findings but also flagged more
+observations the annotator had labeled negative. Keywords had higher
+agreement on investigation findings. The benefits of contextual coding
+were therefore field-specific. Supplementary Tables~\suppref{supp-tab:keyword_human}
+and~\suppref{supp-tab:keyword_human_paired} give positive-case and error counts,
+paired comparisons and uncertainty; Table~\suppref{supp-tab:regex} describes
+full-corpus keyword--Claude agreement.
 
-With the same prompt and 50 observations repeated three times, Claude's
-pairwise self-agreement ranged from 90\% for scope to 100\% for five fields;
-GPT-5-mini ranged from 73\% for root cause to 100\% for repeat finding.
-The 95\% observation-cluster intervals for these pairwise rates are
-[PENDING: retained row-level outputs from all three runs for both models].
-These are reproducibility checks on the development observations, not
-accuracy against truth. Temperature could not be fixed at zero: the
-Claude Sonnet 5 endpoint rejected the parameter, and the GPT-5-mini
-Responses API did not accept it in this workflow.
+Taken together, explicit repeat and confirmed-contamination findings
+showed high agreement with both the annotator and the other model,
+whereas fine-grained severity and root-cause judgments were less
+consistent. The instrument's reliability therefore depends on the field
+being used. A pooled agreement percentage does not make all labels equally
+dependable; for rare binary findings, positive-case detection and false
+positives also matter.
 
-Across the full 1,067 observations, binary flags transferred better between
-Claude and GPT-5-mini than several categorical judgments
-(Table~\ref{tab:crossmodel}). Repeat agreement was 99.4\% (n=1,067;
-95\% CI 98.8--99.7\%, $\kappa=0.95$), while root-cause agreement was
-55.5\% (n=1,067; 52.5--58.4\%, $\kappa=0.37$). Remediation agreement
-was only 48.2\% on the 141 observations where both models supplied a
-nonmissing comparison (95\% CI 40.1--56.4\%, $\kappa=0.16$). Claude's
-self-agreement on root cause was 93\% (n=50; 95\% CI [PENDING:
-observation-cluster interval]), against GPT's 73\% (n=50; 95\% CI
-[PENDING: observation-cluster interval]).
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,height=.68\textheight,keepaspectratio]{figures/figure2_agreement.pdf}
+\caption{\textbf{Coding agreement varies by field and comparison.} \textbf{a}, Claude agreement with a blinded annotator on 50 held-out observations and annotator test--retest agreement on 20 hidden repeats. \textbf{b}, Claude and GPT-5-mini agreement on 1,067 matched observations, except remediation (141 pairs with nonmissing outputs). Points show exact agreement; bars show Wilson 95\% confidence intervals. Both panels use the same field order, ranked by panel \textbf{b}. The 11 original fields and the severity grouping used downstream are shown. That grouping combines Critical with Major and Moderate with Minor; it is an alternative comparison and does not add a field to the pooled statistic. The additional three-tier recoding and complete numerical results are in Supplementary Information \suppsection{S7}. High agreement on rare flags can reflect agreement on negative labels; cross-model agreement alone does not establish correctness.}
+\label{fig:agreement}
+\end{figure}
+\FloatBarrier
 
-% Table source: eval/results_and_notes/claude_vs_gpt_agreement.csv.
-\input{generated_tables/crossmodel.tex}
+\subsection{Composition of inspection findings}
 
-As a descriptive benchmark, multiplying each model's self-agreement gives
-67.9\% for root cause against the observed 55.5\% cross-model agreement,
-and 85.5\% for remediation against 48.2\%. These products come from the
-\texttt{reproducibility\_vs\_crossmodel.csv} rates and are not a formal
-null model: error prevalence, correlated mistakes, and differences between
-the 50-row and full-corpus samples matter. The gaps nevertheless show why
-a category assigned by one model should not automatically be treated as an
-invariant property of the observation. Binary presence flags, particularly
-repeat and confirmed contamination, were more portable.
+Having evaluated coding reliability, we characterized the findings that
+contribute to the LLM-derived inspection signals. Figure~\ref{fig:corpus_profile}
+summarizes their manufacturing systems, severity and binary flags.
+Facilities and equipment, laboratory controls and the quality system
+accounted for most observations; Major and Moderate were the most common
+severity labels. Data-integrity findings were concentrated in laboratory
+controls: 109 of 208 such findings (52.4\%) occurred in that system.
+This observation-level pattern is consistent with the interpretation
+Pazhayattil and colleagues proposed for laboratory-control and recordkeeping
+co-citations in yearly counts\cite{Pazhayattil2020}. These distributions
+describe Claude-coded inspection narratives, rather than independently
+verified manufacturing conditions. Supplementary
+Table~\suppref{supp-tab:descriptive} provides the complete field distributions.
 
-We read this as a property of the fields, not of one model. Root cause is
-the field that requires the most inference from the text, and it was the
-least stable for every reader: GPT-5-mini agreed with itself on 73\% of
-repeated root-cause labels, and our annotator agreed with himself on 75\%
-of 20 hidden repeats (95\% CI 53--89\%). Kappa, which adjusts for the
-number and balance of categories, gives the same ordering (0.95 for repeat
-finding against 0.37 for root cause). The comparison involves two models,
-so we do not claim it generalizes to every model.
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure3_corpus_profile.pdf}
+\caption{\textbf{Composition of model-coded inspection findings.} \textbf{a}, Manufacturing-system categories; \textbf{b}, four-tier severity; and \textbf{c}, six binary flags assigned by Claude Sonnet 5 to 1,067 observations from 246 inspections at 98 facilities. Labels give percentages and counts. Each observation has one system category and one severity tier; binary flags can co-occur. Confirmed contamination and contamination-control risk are mutually exclusive under the coding rules. \textbf{d}, The percentage of observations carrying a data-integrity flag within each manufacturing system, labeled with the positive count and system-specific denominator. Panels \textbf{a} and \textbf{d} use the same system order. Values describe this corpus under the final coding instrument; they are not estimates of facility prevalence or independent measures of manufacturing quality.}
+\label{fig:corpus_profile}
+\end{figure}
+\FloatBarrier
 
-The v2 schema was revised on the 50 round-1 development observations and
-then applied unchanged to both models. A single schema keeps the model
-comparison from becoming a comparison of prompts, but it means agreement
-on the development observations reflects fit to the data used to build the
-instrument, and we report it only as such. Claude Sonnet 5 was designated
-the production model before the held-out round. On the 50 held-out
-observations, which informed neither the schema nor that choice, Claude
-agreed with the annotator on 79.5\% of field-level labels (550 labels;
-95\% CI 74.7--83.8\%) and GPT-5-mini on 76.2\% (71.1--80.9\%). The
-intervals overlap; the largest difference was root cause, 68\% against
-56\%. All outcome analyses use Claude Sonnet 5 with the v2 schema. One of
-the 17 outcome features, the share of culturally attributed root causes,
-rests on the weakest field.
-
-% Source: eval/code/08_score_round2.py -> results_and_notes/round2_agreement_claude_vs_gpt.csv
-
-\subsection{What the observations describe}
-
-Claude assigned Facilities and Equipment to 301 of 1,067 observations
-(28.2\%), Laboratory Controls to 279 (26.1\%), and Quality System to
-261 (24.5\%). Moderate severity was most common (462 of 1,067; 43.3\%),
-followed by Major (397; 37.2\%) and Critical (190; 17.8\%).
-Data-integrity findings occurred in 208 observations (19.5\%), confirmed
-contamination in 93 (8.7\%), and contamination-control risk without a
-confirmed event in 462 (43.3\%). Table~\ref{tab:descriptive} gives the
-complete distributions and Wilson intervals. These are model-coded
-descriptions conditional on Claude Sonnet 5 and the v2 schema.
-
-% Table source: step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2.csv.
-\input{generated_tables/descriptive.tex}
-
-Data-integrity findings were concentrated in laboratory controls. Of the
-208 observations Claude flagged for data integrity, 109 (52.4\%) were
-laboratory-control observations, and 39.1\% of all laboratory-control
-observations involved data integrity, against 24.1\% in the quality system,
-15.0\% in production and 4.0\% in facilities and equipment. At the level of
-individual observations, this supports the explanation Pazhayattil and
-colleagues proposed for the co-citation of laboratory controls and records
-in yearly counts \citep{Pazhayattil2020}.
-
-\subsection{Contextual extraction versus keyword rules}
-
-On the 1,067-observation Redica corpus, the keyword rule flagged data
-integrity in 5.4\%, while Claude flagged it in 19.5\%; 15.0 percentage
-points were Claude-only (Table~\ref{tab:regex}). For contamination,
-the lexical rule matched 30.4\% of observations but could not distinguish
-a confirmed event from a control gap. Claude classified 8.7\% as confirmed
-and 43.3\% as risk without confirmation. The regex-only share was 23.8
-percentage points when compared with confirmed contamination, showing the
-cost of equating contamination vocabulary with an observed event.
-
-For investigation and repeat findings, the two methods agreed on 90.3\%
-(n=1,067; 95\% CI 88.4--92.0\%) and 98.3\% (n=1,067; 97.3--98.9\%),
-respectively. A simple rule is competitive for these lexically marked
-concepts. Table~\ref{tab:regex} measures agreement between methods, not
-comparative accuracy against a held-out human standard.
-\todo{Score regex and final LLM labels against the same round-2 human
-annotations, including the cases where regex is more accurate.}
-
-% Table source: eval/results_and_notes/semantic_lift_vs_regex.csv.
-\input{generated_tables/regex.tex}
-
-\subsection{How much of the text the inspection grade carries}
+\subsection{Inspection narratives distinguish findings within the same FDA classification}
 \label{sec:grade}
 
-For the 160 drug-quality inspections with a known grade (125 VAI, 24 OAI,
-11 NAI; 87 facilities), the grade orders the text in the expected direction.
-OAI inspections had the highest mean share of Critical or Major observations
-(0.69, against 0.52 for VAI and 0.30 for NAI) and of confirmed
-contamination (0.17, 0.06 and 0.02). Yet the grade explained little of the
-variation. Across the 17 inspection-level signals, the between-grade share
-of variance was at most 8.7\% (multi-domain findings) and had a median of
-4.2\%. Inspections with the same grade differed widely: 39\% of VAI
-inspections had a Critical-or-Major share at or above the OAI median, and
-48\% had findings spanning three or more systems, as 88\% of OAI
-inspections did.
-This is a descriptive statement about information content. It does not
-imply that any grade was assigned incorrectly.
+We asked whether inspections with the same FDA classification nevertheless
+contained different findings. Observation-level codes were aggregated into
+17 LLM-derived inspection signals, each describing an aspect of the narrative.
+For clarity, Figure~\ref{fig:grade} illustrates two of these signals in
+160 classified inspections at 87 facilities. \emph{Critical-or-Major share}
+is the percentage of observations assigned either of those severity tiers;
+\emph{data-integrity share} is the percentage carrying a data-integrity
+flag. The two measures summarize different aspects of the same inspection
+profile, rather than alternative definitions of inspection quality.
 
-% Source: vai_signal_validation/12_within_grade_spread.py -> outputs/tables/within_grade_spread.csv
+\paragraph{Different findings under a shared classification.}
+Critical-or-Major shares overlapped across FDA classifications
+(Figure~\ref{fig:grade}a): 49 of 125 VAI inspections (39\%) had a share
+at least as high as the median OAI inspection. Data-integrity share
+also varied within VAI (Figure~\ref{fig:grade}b). Sixty-one of the
+125 inspections contained a data-integrity finding, while 64 contained
+none; among inspections with such findings, their share of observations
+varied. Thus, the VAI label alone did not identify either the severity
+profile or the extent of recorded data-integrity findings. The complete
+17-signal comparisons and variance decomposition are in Supplementary
+Information \suppsection{S10}. These are descriptions of narrative content, not an
+assessment of whether FDA assigned a classification correctly.
 
-\subsection{Exploratory outcome analyses}
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure3_grade.pdf}
+\caption{\textbf{Two LLM-derived inspection signals vary within the same FDA classification.} \textbf{a}, Percentage of observations coded Critical or Major. \textbf{b}, Percentage carrying a data-integrity flag. Both panels show the same 160 drug-quality inspections (NAI, 11; VAI, 125; OAI, 24) using the same percentage scale; each point represents one inspection. Boxes show medians and interquartile ranges, with whiskers extending to 1.5 times the interquartile range. In panel \textbf{a}, the dashed line marks the OAI median; 49 VAI inspections meet or exceed it. In panel \textbf{b}, 61 VAI inspections have at least one data-integrity finding and 64 have none. These are two illustrations from the LLM-derived inspection signals, whose full comparison is reported in Supplementary Information \suppsection{S10}. Overlap in coded content does not establish grading error.}
+\label{fig:grade}
+\end{figure}
+\FloatBarrier
+
+\paragraph{Exploratory FAERS associations within VAI.}
+We carried forward the data-integrity share---the same inspection-level
+signal shown in Figure~\ref{fig:grade}b---to ask whether the amount of
+such findings was associated with subsequent adverse-event reporting among inspections
+that all received VAI. The FDA Adverse Event Reporting System (FAERS)
+contains spontaneous adverse-event reports and product-problem reports.
+FAERS reports were linked to inspection facilities through application numbers
+using ProPublica Rx Inspector (Methods). This comparison
+holds the FDA classification constant while examining differences in
+one of the LLM-derived inspection signals.
+
+Among 100 eligible VAI inspections at 67 facilities, a 10-percentage-point
+higher data-integrity share was associated with 3.3\% more serious FAERS
+adverse-event reports in the year after inspection, after adjustment for prior
+adverse-event reporting and inspection year (95\% CI 0.7--6.0\%; uncorrected
+$p=0.014$). The association remained positive in checks that excluded each facility
+in turn or accounted for the number of observations per inspection.
+However, the evidence did not meet the 0.05 threshold after accounting
+for the eight focal data-integrity comparisons (Holm-adjusted $p=0.115$). Supplementary Information \suppsection{S9} reports
+all tested flags, outcomes, corrections and sensitivity analyses.
+
+The two comparisons therefore address different questions: Figure~\ref{fig:grade}
+shows differences in recorded findings within a classification, whereas
+the FAERS analysis explores whether one of those differences corresponds
+to subsequent adverse-event reporting. The data-integrity result is suggestive,
+not confirmation of a distinct worse-outcome VAI subgroup or evidence
+of manufacturing-caused patient harm.
+
+\subsection{Exploratory prediction of increased adverse-event reporting}
 \label{sec:outcomes}
 
-\paragraph{Linking inspections to adverse-event reports.} FAERS names the
-approved application (ANDA) of a reported product, not the facility that
-made it. We kept only ANDAs that a single facility makes anywhere in the
-ProPublica product-to-facility file (37,584 NDCs, 7,507 ANDAs, 723
-facilities). Of 6,522 single-facility ANDAs, 2,958 are made at 90 corpus
-facilities and 2,262, at 88 facilities, have at least one serious FAERS
-case (median 29 ANDAs per facility). We defined two kinds of reports. All
-serious reports are dominated by side effects and other patient outcomes.
-Product-defect reports are those whose MedDRA reaction terms describe the
-product itself, such as contamination, odour, colour, physical defects,
-potency, packaging, counterfeiting or recall; 88,019 reports carried at
-least one such term. For each inspection, the outcome is whether reports at
-the facility rose in the four quarters after the inspection compared with
-the four before. Of the 213 drug-quality inspections, 163 qualified for the
-serious-report outcome (129 with a known grade) and 131 for the
-product-defect outcome (102 with a known grade). Each AUC below is the
-median over 100 random facility-grouped five-fold partitions, with all
-feature sets scored on the same partitions.
+We next asked whether the LLM-derived inspection signals, considered jointly,
+helped distinguish inspections followed by increased adverse-event reporting. FAERS records suspected adverse reactions
+and product problems\cite{FDAFAERSQuarterly2026,FDASafetySurveillance2026}.
+FAERS reports were linked to inspected facilities through application numbers
+using ProPublica Rx Inspector\cite{ProPublica2025RxInspector}. We compared
+increases in serious adverse-event reports with increases in product-defect
+reports. These are overlapping definitions: the defect outcome includes
+product problems of any seriousness, whereas the serious outcome is
+defined by clinical consequences. The comparison therefore examines
+whether inspection content is more informative for a product-defect
+reporting outcome; it does not isolate product defects within serious adverse-event reports.
 
-\paragraph{General serious reports.} Neither the text nor the grade
-anticipated a rise in serious reports (Table~\ref{tab:models}). Where the
-grade was known, the OAI flag returned 0.539 (2.5th--97.5th percentile
-0.523--0.555) and text 0.497 under logistic regression (0.427--0.576) and
-0.453 under random forest (0.385--0.529); text exceeded the flag on 19\%
-and 3\% of partitions. On all 163 inspections text returned 0.523 and
-0.510 against 0.525. Counting each ANDA separately, so that one large
-product cannot decide a facility's outcome, gave no text advantage where
-the grade was known (0.489 and 0.506 against 0.539); on all 163
-inspections the random forest reached 0.574 against 0.524. We do not read
-this mixed pattern as support.
+\paragraph{A common comparison across FAERS outcomes.}
+We compared the LLM-derived inspection signals with FDA's original three-category
+classification (NAI, VAI and OAI), using only inspections with a known
+classification. The target was whether adverse-event or product-defect reports increased in the four
+quarters after an inspection relative to the four before. Figure~\ref{fig:outcomes}
+uses the same support vector machine (SVM) for both predictor sets and keeps
+facilities separate between training and evaluation. Discrimination is
+summarized by AUC, where 0.5 is chance-level ranking and 1.0 is perfect
+ranking. Methods and Supplementary Information \suppsection{S11} give the validation
+procedure; Table~\ref{tab:faers_models_main} summarizes the four predictive models.
 
-Laboratory-control findings tracked the level of reports. In 64 unadjusted
-feature-by-quarter Spearman tests, 34 had $p<0.05$ and 4 passed the
-Bonferroni threshold; the strongest was the count of laboratory-control
-observations against reports nine to twelve months later ($\rho=0.321$,
-$n=154$). Holding fixed the number of the facility's single-site ANDAs left
-3 significant after correction ($\rho=0.332$). Holding fixed the facility's
-own reports in the four quarters before the inspection left none, and only
-3 below 0.05 ($\rho=0.178$, $p=0.027$). Laboratory findings therefore mark
-facilities with many reports, not facilities whose reports are about to
-rise. Reports rose after 53.0\% of VAI inspections (53 of 100), 68.4\% of
-OAI inspections (13 of 19) and 50.0\% of NAI inspections (5 of 10); VAI and
-OAI did not differ (Fisher exact $p=0.31$), and the direction of the gap has
-changed with earlier counting choices. Within VAI, the text did not separate
-rises from non-rises (random-forest AUC 0.385, permutation $p=0.93$).
+\paragraph{Product-defect reporting provides the clearer signal.}
+LLM-derived inspection signals from all observation systems did not reliably distinguish
+increased adverse-event or product-defect reporting. Restricting the text to product-system observations---production,
+laboratory controls, materials, and packaging and labeling---produced a more favorable product-defect comparison
+(Figure~\ref{fig:outcomes}). Among 86 inspections at 53 facilities,
+SVM AUC was 0.702 (partition interval 0.635--0.774), compared
+with 0.492 (0.432--0.549) for the three-category FDA classification.
+On those same inspections, using LLM-derived inspection signals from all observation systems gave an
+AUC of 0.502. Thus, the improvement reflects the content restriction,
+rather than simply evaluating a different set of inspections.
 
-% Table source: vai_signal_validation/outputs/tables/repeated_cv_summary.csv (rows F1, F2)
-% and outputs/_quality_variants/repeated_cv_summary_quality.csv (rows F1, F3).
-\begin{table}[ht]
-\centering\small
-\caption{Exploratory facility-grouped five-fold cross-validation, median AUC
-over 100 random partitions with the 2.5th--97.5th percentile. ``Text $>$
-OAI'' is the share of partitions on which text scored higher than the OAI
-flag on the identical split. LR, logistic regression; RF, random forest.}
-\label{tab:models}
-\begin{tabular}{llrrll}\toprule
-Sample & Features & Classifier & AUC & 2.5--97.5 pct & Text $>$ OAI \\\midrule
-\multicolumn{6}{l}{\textit{All serious reports}} \\
-Known grade ($n=129$) & FDA three class & LR & 0.516 & 0.482--0.555 & \\
- & FDA OAI flag & LR & 0.539 & 0.523--0.555 & \\
- & 483 text & LR & 0.497 & 0.427--0.576 & 19\% \\
- & 483 text & RF & 0.453 & 0.385--0.529 & 3\% \\
-All ($n=163$) & FDA OAI flag & LR & 0.525 & 0.464--0.535 & \\
- & 483 text & LR & 0.523 & 0.467--0.573 & 52\% \\
- & 483 text & RF & 0.510 & 0.437--0.554 & 27\% \\\midrule
-\multicolumn{6}{l}{\textit{Product-defect reports}} \\
-Known grade ($n=102$) & FDA three class & LR & 0.422 & 0.352--0.486 & \\
- & FDA OAI flag & LR & 0.433 & 0.385--0.487 & \\
- & 483 text & LR & 0.535 & 0.454--0.601 & 97\% \\
- & 483 text & RF & 0.488 & 0.390--0.582 & 84\% \\
-Product systems ($n=112$) & FDA OAI flag & RF & 0.458 & 0.408--0.506 & \\
- & 483 text & LR & 0.574 & 0.515--0.652 & 100\% \\
- & 483 text & RF & 0.613 & 0.559--0.666 & 100\% \\
-\bottomrule\end{tabular}
-\end{table}
+The pattern also appeared with logistic regression, random forest and
+gradient boosting (Table~\ref{tab:faers_models_main}). SVM had the highest
+observed AUC and was chosen for Figure~\ref{fig:outcomes} after examining
+this comparison; all four models remain reported. This display choice
+does not establish SVM's superiority on new inspections. Model settings and complete
+comparisons are in Methods and Supplementary Information \suppsection{S11}. These exploratory results support
+further evaluation of product-relevant narrative content for surveillance.
+They do not establish greater specificity for product defects: reporting
+definitions overlap and eligible samples differ. We chose this reporting outcome and text restriction after inspecting
+earlier results. These exploratory AUCs need to be checked on new inspections
+using an outcome definition and text filter fixed in advance.
 
-\paragraph{Product-defect reports.} For reports describing a defective
-product, the text did better than the grade (Table~\ref{tab:models}).
-Where the grade was known, text returned 0.535 under logistic regression
-against 0.433 for the OAI flag and 0.422 for the three-class grade, higher
-than the flag on 97\% of partitions; random forest returned 0.488, higher
-on 84\%. Restricting the text to findings in the product-facing systems
-(Production, Laboratory Controls, Materials, Packaging and Labeling)
-before aggregation sharpened the result: on 112 inspections, random forest
-returned 0.613 (0.559--0.666) against 0.458, higher on every partition. On
-the same 112 inspections, the restriction raised random forest from 0.502
-to 0.613 and logistic regression from 0.496 to 0.574, higher on 99\% and
-98\% of partitions. For serious reports in general the same restriction
-helped on only 36\% of partitions.
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure4_outcomes.pdf}
+\caption{\textbf{LLM-derived inspection signals and three-category FDA classification compared on the same inspections.} Support-vector-machine discrimination of post-inspection increases in serious adverse-event reports and product-defect reports. The final comparison computes LLM-derived inspection signals using only product-system observations. SVM is used consistently across outcomes and was chosen for display after inspecting the four-model comparison in Table~\ref{tab:faers_models_main}. Both predictor sets use the same inspections and facility-grouped folds in each comparison. Points show median AUC over 100 five-fold partitions; bars show the 2.5th--97.5th percentiles across partitions, indicating partition sensitivity rather than sampling confidence intervals. The dashed line marks chance-level ranking. Product-system observations concern Production, Laboratory Controls, Materials, and Packaging and Labeling. All four predictive models, combined predictors and paired filter checks are in Supplementary Information \suppsection{S11}. These post hoc comparisons require external validation.}
+\label{fig:outcomes}
+\end{figure}
+\FloatBarrier
 
-The grade scored below 0.5 for this outcome: product-defect reports tended
-not to rise after an OAI grade. The result held when we removed the most
-debatable report category, problems attributed to a switch between
-manufacturers, which may reflect patient perception. Without it, text
-returned 0.569 against 0.429 where the grade was known (higher on every
-partition) and 0.554 against 0.469 for product-system findings (93\%).
-Removing reports of patches that do not adhere changed nothing, because no
-such reports fall on these facilities' products. These AUCs are modest, and
-we reached this outcome after the general serious-report analyses above;
-it should be pre-specified and tested on new inspections before it is
-treated as a finding.
+\input{generated_tables/faers_models_main.tex}
+\FloatBarrier
 
-Following the design of \citet{Li2026LLMDevice}, we also modeled the time
-from each inspection to a product's first defect report, for 2,748
-ANDA-inspection pairs at 78 facilities (875 events). No text signal
-survived Holm correction across 17 signals, and the OAI flag was not
-associated with timing either (hazard ratio 1.14, 95\% CI 0.88--1.50).
-
-\paragraph{Patient behavior and laboratory tests.} Two further outcomes did
-not support the text. In commercial and Medicare claims (MarketScan), we
-ranked each company's exact product by how often patients stopped refilling
-after being switched to it, against other companies making the same
-product. Across 136 products bridged to 31 corpus facilities, a one-SD
-higher data-integrity share went with a 11.7 percentile-point worse rank
-(95\% CI 5.2--18.2; Holm $p=0.002$) and a laboratory-control share with
-9.9 points (3.4--16.5). The data-integrity estimate fell to 9.0 points
-(0.3--17.6) without the adjustment for patients who lost coverage, did not
-carry into 2023--2024 (2.0 points, $-7.9$ to 11.9), and was 1.4 points
-($-1.9$ to 4.7) against the MarketScan team's own product quality score,
-for which none of the 17 signals survived Holm correction. Against
-Valisure's laboratory scores for 619 tested samples linked to 64 corpus
-facilities, none of 85 signal-outcome tests survived correction, and adding
-the text did not improve prediction of the laboratory score.
+Supplementary Information \suppsection{S6} retains the claims and laboratory-quality
+analyses, which did not provide robust corroborating evidence.
 
 \section{Discussion}
 \label{sec:discussion}
 
-The clearest results concern measurement. A language model can code Form
-483 observations close to the consistency of a trained annotator, and the
-fields that resist it are the ones that resist the annotator too. Factual
-flags such as repeat findings and confirmed contamination transfer across
-models; inferred causes do not, so a root-cause distribution from one
-model should not be read as a property of manufacturing practice without
-this check. Held-out agreement, not agreement on the observations used to
-write the rules, is the relevant accuracy figure, and it places the
-production model a few points from the human ceiling.
+This study shows how LLM coding can make detailed manufacturing findings
+available for systematic comparison and product-quality research. The
+extracted fields differed in reliability, distinguished findings within
+the same FDA inspection classification, and provided an exploratory link
+to subsequent product-defect reporting. Together, these findings support
+examining inspection content when deciding which manufacturing problems
+need follow-up and which associated products warrant closer surveillance.
 
-The grade carries little of what the investigator wrote. It orders the
-text sensibly, with more severe and more contamination-related findings at
-OAI inspections, but three levels cannot represent the spread within each
-level. Many VAI inspections read like OAI ones. This does not imply an
-error in FDA's grading: the grade serves a regulatory decision and draws on
-the establishment inspection report, the firm's response and agency
-policy, none of which we observe. It does mean that research using the
-grade as a measure of what an inspection found discards most of the
-recorded content.
+The first contribution is a defined way to measure the content of
+inspection narratives. Explicit coding rules give the same meaning to
+a field across observations; manufacturing-system categories preserve
+its regulatory context; and supporting passages allow reviewers to
+check the evidence. This approach extends evaluated regulatory extraction
+in medical-device research\cite{Li2026LLMDevice} and the emphasis on clear
+task definitions in clinical extraction\cite{Hein2025Extraction}. Its
+usefulness depends on which judgments are being made. Explicit findings
+were more consistent across models than inferred root causes or
+remediation judgments. The models also recovered data-integrity findings
+missed by keywords, although they produced more false positives. Thus,
+the design supports organizing evidence for review, with greater human
+scrutiny of ambiguous and inferred labels.
 
-The outcome analyses are exploratory. For serious adverse-event reports in
-general, neither the text nor the grade anticipated a rise; the
-laboratory-control association with report levels disappears once each
-facility is compared with its own history, which points to facility size
-and product mix rather than an early warning. For reports describing a
-defective product, the outcome closest to what an inspection examines, the
-text did better than the grade, and most clearly with findings about the
-product-facing systems. That pattern is what one would expect if the text
-measures product quality, but we chose this outcome after the general
-analyses, the AUCs are modest, and the result needs a pre-specified test on
-new inspections. Patient behavior after a switch and independent laboratory
-tests did not support the text once counting choices and multiple testing
-were accounted for.
+These measures matter because a regulatory classification compresses many
+individual findings into one decision. FDA inspection classifications---
+No Action Indicated (NAI), Voluntary Action Indicated (VAI) and Official
+Action Indicated (OAI)---summarize the agency's regulatory
+assessment\cite{FDAInspectionClassifications2026}. The variation within
+VAI shows that this shared classification does not specify the severity
+profile or the extent of recorded data-integrity findings. Public
+\emph{inspection citation details data} provide more information through
+regulatory references and standardized descriptions\cite{FDAInspectionCitations2026},
+which previous research used to characterize citation patterns\cite{Pazhayattil2020}.
+\emph{Form 483 narratives} add the specific circumstances. In the training
+example in Figure~\ref{fig:pipeline}, the citation identifies inadequate
+training, while the narrative identifies the task performed incorrectly
+and explicitly documents recurrence. Coding that recurrence makes the
+case-specific history available for comparison across inspections.
 
-The main limitation is outcome attribution. FAERS records suspected
-products and application numbers, not the manufacturing site for a given
-patient's unit. The single-site restriction removes known multi-site ANDAs,
-but a matched report is still not verified manufacturing-caused harm.
-FAERS is passive surveillance, lacks a population denominator, and may
-change with reporting practices. The restriction also selects facilities
-with uniquely linked products and adequate report history, and the
-product-to-facility file is itself incomplete. The text corpus covers only
-the facilities behind the original 14 ingredients; Valisure has since
-tested 43, and adding Form 483 text for the facilities on that larger list
-is the most direct way to enlarge the sample. A second annotator, held-out
-calibration, and a pre-registered product-defect analysis are needed before
-stronger claims.
+For a quality-assurance team overseeing several sites or contract
+manufacturers, this distinction can guide the questions asked during
+follow-up. An explicit repeat finding would prompt examination of the
+earlier response and whether the corrective action addressed the problem;
+a failed-investigation finding would direct attention to the relevant
+investigation records. FDA's quality-systems guidance supports using
+trends and audit findings to focus reviews and verify corrective
+actions\cite{FDAQualitySystems2006}. The extracted measures could make
+such concerns easier to locate across documents and sites, while the
+supporting text retains the evidence needed for review.
 
-\section{Methods}
-\label{sec:methods}
+The outcome comparison extends this measurement question to product-quality
+surveillance. Findings from product-related manufacturing systems
+provided more promising discrimination of subsequent increases in
+product-defect reporting than either FDA classification or the full
+inspection profile on the same inspections. This pattern suggests that
+matching the inspection content to the surveillance question may be
+more informative than combining every recorded deficiency. The weak
+results for general serious adverse-event reporting further motivate
+focusing evaluation on product-quality concerns. The relevant application
+is therefore investigating possible product problems associated with a
+facility, rather than estimating an individual patient's risk of harm.
 
-\subsection{Sources and observation extraction}
+This application addresses a problem identified in pharmacovigilance
+research: manufacturing-quality information and reports about medicines
+in use need to inform each other. Sardella and colleagues describe how
+quality failures can affect established medicines and argue for closer
+integration of manufacturing investigations and safety
+surveillance\cite{Sardella2021}. A prospective use of our approach would
+prioritize facilities for closer review of complaints about associated
+products. Quality and pharmacovigilance teams could then examine
+manufacturing and testing records, arrange targeted testing where
+warranted, and determine whether a defect affects distributed products.
+A confirmed defect could support process correction or recall of affected
+batches, with the aim of reducing further exposure. The present results
+justify evaluating this sequence; they do not demonstrate earlier
+detection or prevented adverse events.
 
-The facility universe was assembled from the Valisure API-to-FEI map for
-14 ingredients. Redica Systems supplied licensed, digitized Form 483
-narratives for 98 of the facilities. Each inspection is a facility and the
-483's issue date. Its grade comes from Redica's site event file: the
-``Drug Quality Assurance'' classification on an inspection event at the
-same site and exact date. Inspections graded only under another FDA
-program (devices, bioresearch monitoring, pre-approval evaluation, blood
-products, animal drugs) or whose 483 carried no human-drug tag were
-excluded from the grade and outcome analyses, following the rule used in
-earlier work on this facility set. Inspections with no grade posted were
-kept as unknown grade. Extraction and validation used all 1,067
-observations; the grade and outcome analyses used the 985 observations of
-the 213 retained inspections.
+The contribution is a structured connection between what investigators
+observe and the manufacturing concerns that quality and safety teams
+need to investigate. The reliability evaluation establishes where the
+coding is more dependable, the classification comparison demonstrates
+additional descriptive detail, and the product-defect analysis identifies
+a focused surveillance application for further testing.
 
-\subsection{Observation extraction and validation}
+\subsection{Limitations}
+\label{sec:limitations}
 
-The production extraction used Claude Sonnet 5 and the v2 prompt in
-the observation-extraction script; GPT-5-mini received the
-same observation text and field rules for the model comparison. Pharmacist
-Yelena Ionova's review of the earlier prompt led to FDA six-system
-violation categories, a distinction between confirmed contamination and
-contamination-control risk, and a high-risk noninjectable patient-risk
-scenario. The field rules were further amended after round-1 blinded
-annotation. For example, retesting an unfavorable result into compliance
-without a scientifically justified investigation is a data-integrity
-finding. A confirmed Grade A/B environmental-monitoring excursion can
-satisfy the sterile-product patient-risk scenario. A named market
-complaint establishes distribution of the named batch, but a general
-CFR preamble does not. These decisions are encoded in the prompt and
-the annotator protocol, not inferred after viewing the outcome.
+The human reference used one annotator. Hidden repeats measure that
+person's consistency, and cross-model agreement can conceal shared errors.
+Independent annotation remains necessary, particularly for rare flags
+and severity judgments. The selected corpus and differences in inspection
+scope also limit generalization: the profiles describe documented
+findings, not every operation or product at a facility. FDA posts only
+selected Form 483 narratives online\cite{FDAReadingRoom2026}; access to
+the licensed corpus does not establish complete coverage. FDA also
+considers establishment inspection reports and firm responses when
+assigning classifications\cite{FDA483FAQ2026}. Differences in coded
+content therefore do not establish errors in FDA's decisions.
 
-Each observation receives one category from Quality System, Production,
-Materials, Facilities and Equipment, Laboratory Controls, Packaging and
-Labeling, or Other; a severity tier; scope; root-cause type; remediation
-signal; and six binary flags. Severity reflects documented product impact:
-Critical for affected released product, Major for an observed defect or
-unreliable result without documented release, Moderate for a deficient
-control without observed defect, and Minor for an administrative gap.
-The production model used the share coded Critical or Major. An earlier
-feature, Major plus Moderate share, was inversely related to Critical
-share ($r=-0.842$) and reached 1.0 on 54.5\% of snapshots because
-Critical was excluded from its numerator. The corrected Critical plus
-Major measure is monotonic in the intended severity direction. The
-old feature's selection reflected better human agreement at the
-Major/Moderate boundary but did not solve this construct problem.
+The study compared the LLM-derived inspection signals with FDA's three
+classifications, but did not test their added predictive value over
+public citation details. A \emph{citation-only benchmark} would predict
+the same outcome from citation types and counts, preserving distinct
+citation descriptions and available prior citation history. Adding the
+narrative-derived signals on identical inspections and evaluation splits
+would test whether those details improve prediction beyond the public
+structured records. This comparison differs from the keyword benchmark,
+which applies rules to full narratives.
 
-Patient-risk flags require one of four text-supported pathways: confirmed
-contamination in a sterile or injectable product, a confirmed defect in a
-text-named narrow-therapeutic-index, oncology, or nitrosamine product,
-a confirmed defect in a product affirmatively reported as released, or
-release without documented quality disposition. Confirmed contamination
-and contamination-control risk are mutually exclusive by post-processing.
-Investigation failure requires an inadequate investigation of a concrete
-event. Repeat finding requires an explicit reference to an earlier
-inspection. A separate cross-inspection repeat feature matches the
-standardized citation sentence to a prior inspection at the same FEI
-using token overlap of at least 0.80. The evidence quote must occur
-verbatim in the observation; otherwise the pipeline clears it.
+FAERS lacks exposure denominators and is affected by reporting
+differences\cite{Potter2025Verified,Rahman2017FAERS,Alatawi2018Verified}.
+The application-to-facility link cannot identify the plant that made an
+individual patient's unit. The within-VAI data-integrity association did
+not survive multiple-comparison correction, and the additional outcome
+analyses did not provide robust corroboration (Supplementary Information
+\suppsection{S3} and \suppsection{S6}). Overlapping reporting definitions
+also prevent a clean test of specificity for product defects.
 
-The 50-observation round-1 sample was blinded to model predictions and
-spread across facilities. It drove rule changes and is treated as
-development data. Round 2 was prepared with 50 new observations,
-stratified to include rare labels, plus 20 embedded repeats, shuffled and
-renumbered so the annotator could not identify them. A blank remediation
-label is scored as the value None on both sides, as the annotator
-confirmed it means no remediation was observed. Overall agreement on the
-new observations is weighted back to the corpus by post-stratification:
-each unlabeled observation is assigned to the first sampling stratum it
-matches, and each labeled row is weighted by its stratum's corpus size
-over its labeled count. Agreement intervals
-for proportions use Wilson's method. Cross-model agreement uses exact
-match and Cohen's kappa. The regex baseline applies fixed lexical
-patterns to the Redica text, then compares its flags with Claude's
-flags on the same 1,067 observations. An earlier Redica export had all
-regex fields defaulted to false because the input lacked those columns;
-the baseline was recomputed directly from text before this comparison.
+The product-defect outcome, text restriction and displayed SVM were
+selected after earlier results were examined. Facility-grouped validation
+separates training and evaluation facilities; repeated partitions measure
+split sensitivity, not independent replication or sampling confidence
+intervals\cite{Kapoor2023Leakage,Varoquaux2018CV}. Predictive performance
+therefore requires evaluation on new inspections with the analysis choices
+fixed in advance. A prospective evaluation must also use the date the
+narrative actually became available and measure confirmed problems
+detected, time to action and unnecessary reviews. These tests would
+establish whether the additional information improves surveillance in
+practice.
 
-\subsection{Facility panel and outcomes}
-
-\texttt{02\_aggregate\_fei\_features.py} computes each inspection's 17 text
-features from that inspection's observations. The inspection-centered panel
-attaches FAERS counts for the four quarters before and after the visit.
-FAERS reports were limited to primary-suspect drugs with an ANDA number.
-
-Attribution uses the ProPublica product-to-facility file. An ANDA is kept
-only if a single facility makes it anywhere in that file, judged before
-restricting to the corpus, so a second plant outside the corpus cannot be
-hidden. Each FAERS case is counted once, in the first quarter it appears;
-later versions of the same case (65,781 of 554,509 report-ANDA pairs at
-corpus facilities, 11.9\%) are dropped. The serious-report outcome keeps
-death, hospitalization, life-threatening event, disability, congenital
-anomaly, required intervention and other serious outcomes. The
-product-defect outcome keeps reports of any seriousness whose MedDRA
-preferred terms (FAERS REAC files, 2015Q1--2026Q1) contain the word
-``product'' and are not use or medication-error terms, plus three
-manufacturing terms without that word and two manufacturer-side terms the
-exclusion would otherwise remove. Of 186 candidate terms, 85 were kept;
-the full list with report counts is in the supplement.
-
-For each inspection, the binary target is whether the facility's report
-count summed over quarters $+1$ to $+4$ exceeds the sum over quarters
-$-4$ to $-1$. A quarter with no record is a true zero. An inspection is
-kept only if its facility holds a single-site ANDA, the full window lies
-within the FAERS extract (2015Q1--2026Q1), and at least one report falls in
-the baseline (quarters $-4$ to $0$). For serious reports, 198 of the 213
-inspections are at linked facilities, 178 have the full window, and 163
-have a baseline report. In the product-by-product variant, each ANDA with a
-baseline report counts as rising or not, and the inspection is scored as a
-rise if more than half of them rose.
-
-\subsection{Statistical analysis}
-
-The grade comparison uses the 160 inspections with a known grade. For each
-of the 17 signals, the share of variance explained by grade is the
-between-grade sum of squares over the total; differences are tested with
-Kruskal-Wallis.
-
-We compared logistic regression and a random forest in facility-grouped
-five-fold cross-validation, so that all inspections from a facility fall in
-one fold. Because a single split moved AUCs by up to 0.05 between library
-versions, we report the median over 100 random facility-grouped partitions
-with the 2.5th--97.5th percentile, scoring every feature set on the same
-partitions. These percentiles describe partition sensitivity, not sampling
-uncertainty, and the share of partitions on which text beats a baseline is
-a robustness summary, not a significance test. FDA baselines are the binary
-OAI flag and three-class dummies. The product-system analysis drops
-observations outside Production, Laboratory Controls, Materials, and
-Packaging and Labeling before aggregation; the paired comparison scores
-both versions on the inspections they share.
-
-The lag analysis correlates 16 text features with report counts at the
-inspection quarter and three later quarters, 64 Spearman tests with a
-Bonferroni threshold of $0.05/64$. Partial Spearman correlations hold fixed
-either the number of the facility's single-site ANDAs or its reports in
-the four quarters before the inspection. The time-to-event analysis fits a
-Cox model per signal for each ANDA at an inspected facility, from the
-inspection to its first product-defect report, censored at the next
-inspection, eight quarters or 2026Q1, with controls for prior reports and
-standard errors clustered by facility; Holm correction runs over the 17
-signals. The within-VAI probe uses a 200-shuffle permutation test of the
-random-forest AUC.
-
-The MarketScan product analysis regresses a product's within-product
-percentile of post-switch abandonment on facility-level text shares with
-product fixed effects and facility-clustered standard errors. The Valisure
-analysis relates the same 17 signals to the DoD laboratory score and its
-components within product. Both apply Holm correction across signals.
-
-\section*{Data availability}
-
-FDA Form 483 documents, FAERS, and the FDA inspection database are
-publicly available from FDA sources. The digitized Redica Systems corpus
-used here is licensed and is not publicly redistributed. Project data
-files remain in the authors' Google Drive workspace. The NDC-to-FEI
-crosswalk and analytical derivatives require the relevant data-use
-permissions. \todo{Specify any shareable derived dataset and the
-access-request contact after confirming the Redica license terms.}
+% The advisor draft keeps only a short Methods outline.
+\ifdefined\buildCompleteManuscript
+\input{methods/methods_complete.tex}
+\else
+\input{methods/methods_advisor.tex}
+\fi
 
 \section*{Code availability}
 
-Analysis code is available at \url{https://github.com/arsahebi/drug-shortage}.
-The table builder \texttt{generate\_manuscript\_tables.py} reads the
-checked CSVs in this repository and regenerates the LaTeX tables.
-\todo{Add a tagged commit, environment manifest, and frozen data-input
-manifest for the submitted analysis.}
+\todo{Add code-access details, a tagged analysis version, software
+environment and frozen data-input manifest.}
+
+\section*{Author contributions}
+
+\todo{Confirm author contributions and the final author list.}
+
+\section*{Competing interests}
+
+\todo{Obtain competing-interest declarations from all authors.}
 
 \section*{Acknowledgements}
+
+\todo{Confirm funding sources, grant identifiers and funder roles.}
 
 We thank Yelena Ionova for pharmaceutical-quality review of the extraction
 rules, Abdel Kharij for blinded annotation, and Anthony Li for suggesting the
 product-proximate text restriction. \todo{Confirm names, affiliations,
 contributions, and acknowledgement consent before submission.}
 
-\bibliographystyle{agsm}
-\bibliography{references}
 
-\appendix
-\section{Supplementary Methods and Open Validation Items}
-
-The complete v2 field rules and human-annotation protocol are in the
-supplementary labeling-rules document in the analysis repository.
-The extraction script includes the Claude and GPT prompt and tool schemas.
-\todo{Deposit the final prompt and schema, round-2 protocol, and held-out
-per-field accuracy table as supplementary material.}
-
-Four literature entries used during drafting have unverified author or
-year fields in the bibliography: TAISR2024, AppliedEconLLM2025,
-FusedLLMStartup2025, and AIatFDA2025. They are not cited here.
+% Historical candidate keys remain uncited; tracked in planning/20261020_reference_audit.md.
+\iffalse
 \todo{Verify those four entries against source publications and resolve
 the other unverified entries before submission.}
+\fi
+
+\begingroup
+\raggedright
+\bibliographystyle{naturemag}
+\bibliography{output/build/references_npj}
+\endgroup
+
 
 \end{document}

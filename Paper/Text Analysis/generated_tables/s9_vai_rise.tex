@@ -1,0 +1,40 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/20261020_within_vai/association_results.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.8cm}l>{\raggedright\arraybackslash}p{3.3cm}rr}
+\caption{Within-VAI sensitivity using the existing binary outcome: post-inspection outcome exceeds pre-inspection outcome.}\label{tab:s9_rise}\\
+\toprule
+Outcome & Flag & $n$ (+/$-$) & Estimate (95\% CI) & $p$ & Holm $p$ \\\midrule
+\endfirsthead
+\multicolumn{6}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Outcome & Flag & $n$ (+/$-$) & Estimate (95\% CI) & $p$ & Holm $p$ \\\midrule
+\endhead
+\midrule\multicolumn{6}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Serious reports & Data integrity & 100 (48/52) & 18.735 (-1.085, 38.555) & 0.0635 & 1.0000 \\
+Serious reports & Confirmed contamination & 100 (17/83) & 15.782 (-12.970, 44.534) & 0.2771 & 1.0000 \\
+Serious reports & Contamination-control risk & 100 (77/23) & 3.309 (-19.938, 26.555) & 0.7772 & 1.0000 \\
+Serious reports & Patient risk & 100 (46/54) & 10.396 (-8.317, 29.110) & 0.2714 & 1.0000 \\
+Serious reports & Investigation failure & 100 (74/26) & 0.877 (-20.696, 22.449) & 0.9356 & 1.0000 \\
+Serious reports & Explicit repeat & 100 (11/89) & 12.270 (-21.217, 45.757) & 0.4670 & 1.0000 \\
+Product-defect reports & Data integrity & 76 (36/40) & 9.858 (-12.338, 32.053) & 0.3768 & 1.0000 \\
+Product-defect reports & Confirmed contamination & 76 (12/64) & -22.437 (-56.673, 11.799) & 0.1942 & 1.0000 \\
+Product-defect reports & Contamination-control risk & 76 (58/18) & 14.086 (-11.710, 39.882) & 0.2781 & 1.0000 \\
+Product-defect reports & Patient risk & 76 (34/42) & -15.369 (-40.033, 9.296) & 0.2167 & 1.0000 \\
+Product-defect reports & Investigation failure & 76 (56/20) & 8.727 (-21.844, 39.299) & 0.5691 & 1.0000 \\
+Product-defect reports & Explicit repeat & 76 (8/68) & -0.863 (-44.158, 42.431) & 0.9682 & 1.0000 \\
+CCAE stopping & Data integrity & 33 (22/11) & 17.976 (-13.801, 49.752) & 0.2550 & 1.0000 \\
+CCAE stopping & Confirmed contamination & 33 (3/30) & Not estimable & -- & 1.0000 \\
+CCAE stopping & Contamination-control risk & 33 (23/10) & -17.721 (-57.399, 21.958) & 0.3665 & 1.0000 \\
+CCAE stopping & Patient risk & 33 (14/19) & 10.271 (-20.867, 41.409) & 0.5032 & 1.0000 \\
+CCAE stopping & Investigation failure & 33 (25/8) & 6.835 (-40.033, 53.703) & 0.7664 & 1.0000 \\
+CCAE stopping & Explicit repeat & 33 (4/29) & Not estimable & -- & 1.0000 \\
+CCAE ER visits & Data integrity & 33 (22/11) & -7.893 (-45.174, 29.387) & 0.6665 & 1.0000 \\
+CCAE ER visits & Confirmed contamination & 33 (3/30) & Not estimable & -- & 1.0000 \\
+CCAE ER visits & Contamination-control risk & 33 (23/10) & 17.998 (-17.723, 53.718) & 0.3093 & 1.0000 \\
+CCAE ER visits & Patient risk & 33 (14/19) & -20.259 (-57.288, 16.771) & 0.2705 & 1.0000 \\
+CCAE ER visits & Investigation failure & 33 (25/8) & -5.832 (-46.727, 35.063) & 0.7714 & 1.0000 \\
+CCAE ER visits & Explicit repeat & 33 (4/29) & Not estimable & -- & 1.0000 \\
+\end{longtable}
+\noindent\footnotesize All estimates are adjusted percentage-point differences in the fraction of inspections with an increase, not patient risks. Linear probability models adjust for log(1 + pre count) for FAERS, or the pre measure for claims, and year. Facility-clustered Student-$t$ intervals are pointwise; Holm corrections use all 24 planned comparisons. This sensitivity was added after the initial count-model results. The support column gives total inspections (flag present/absent), also for continuous-share models.\par
+\endgroup

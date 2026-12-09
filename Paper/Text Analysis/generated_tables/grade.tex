@@ -1,0 +1,27 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/tables/within_grade_spread.csv; run generate_manuscript_tables.py.
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Inspection signals by grade in 160 drug-quality inspections at 87 facilities. Means are inspection-level shares, counts or binary indicators, as labeled. Grade groups: NAI, $n=11$; VAI, $n=125$; OAI, $n=24$.}\label{tab:grade}
+\begin{tabular}{>{\raggedright\arraybackslash}p{5.2cm}rrrrr}
+\toprule
+Signal & NAI & VAI & OAI & $\eta^2$ (\%) & $p$ \\\midrule
+Three or more systems & 0.364 & 0.480 & 0.875 & 8.72 & 0.0010 \\
+Critical-or-Major share & 0.298 & 0.521 & 0.692 & 7.64 & 0.0019 \\
+Quality-system count & 0.818 & 0.896 & 1.583 & 6.91 & 0.0089 \\
+Patient-risk share & 0.053 & 0.178 & 0.325 & 6.67 & 0.0009 \\
+Confirmed-contamination share & 0.023 & 0.057 & 0.169 & 6.50 & $<0.0001$ \\
+Quality system + production & 0.364 & 0.328 & 0.667 & 6.13 & 0.0077 \\
+Laboratory controls + facilities/equipment & 0.273 & 0.344 & 0.625 & 4.58 & 0.0262 \\
+Laboratory controls + quality system & 0.455 & 0.376 & 0.667 & 4.38 & 0.0308 \\
+Investigation-failure share & 0.184 & 0.321 & 0.429 & 4.20 & 0.0079 \\
+Laboratory controls + data integrity & 0.364 & 0.392 & 0.667 & 4.01 & 0.0413 \\
+Laboratory-controls count & 0.909 & 1.120 & 1.750 & 3.29 & 0.1001 \\
+Facility-wide scope share & 0.261 & 0.474 & 0.390 & 3.19 & 0.0918 \\
+Data-integrity share & 0.124 & 0.179 & 0.269 & 2.28 & 0.0159 \\
+Cross-inspection repeat share & 0.117 & 0.102 & 0.185 & 1.85 & 0.2241 \\
+Cultural-root-cause share & 0.286 & 0.245 & 0.260 & 0.17 & 0.3994 \\
+Laboratory-controls share & 0.264 & 0.263 & 0.249 & 0.03 & 0.9176 \\
+Quality-system share & 0.254 & 0.244 & 0.237 & 0.02 & 0.6257 \\
+\bottomrule\end{tabular}
+\par\smallskip\raggedright\footnotesize $\eta^2$ is between-grade divided by total sum of squares. Kruskal--Wallis $p$ values are unadjusted descriptive comparisons, without facility clustering. Joint signals indicate co-occurrence within an inspection. The legacy variable named \texttt{joint\_contamination\_labcontrols} encodes laboratory/facilities-system co-occurrence, not confirmed contamination. No interval is supplied in the source.
+\end{table}

@@ -1,0 +1,123 @@
+\section*{S8 Coding definitions and prompt documentation}
+\label{sec:s8}
+
+\subsection*{S8.1 Observation-level coding dictionary}
+The instrument contains five categorical fields and six binary fields.
+Supporting rationales, an evidence quote and model-reported confidence are
+auxiliary outputs, rather than additional annotation targets. The six-system
+classification is adapted from FDA's drug-manufacturing inspection framework;
+the remaining operational rules are study definitions. They do not reproduce
+an official FDA severity scale or establish patient harm or organizational
+causation. The main Methods describes the development and validation design.
+
+\footnotesize
+\begin{longtable}{p{.24\textwidth}p{.68\textwidth}}
+\caption{Observation-level fields and their operational interpretation.}\label{tab:s8_fields}\\
+\toprule Field & Values and interpretation \\\midrule
+\endfirsthead
+\toprule Field & Values and interpretation \\\midrule
+\endhead
+Manufacturing system & Quality System; Production; Materials; Facilities and Equipment; Laboratory Controls; Packaging and Labeling; Other. The primary system is selected. Records are assigned to the relevant system rather than to a standalone records category. \\
+Severity & Critical: affected product documented as released/distributed, including a named market complaint. Major: observed defect, failure or unreliable result without documented release, or the specified near-certain systemic-failure exception. Moderate: deficient control without a documented defect. Minor: administrative gap. The full wording gives examples and boundary rules. \\
+Scope & SingleBatch, MultipleProducts, FacilityWide or Unclear. Distinguishes a single event, explicitly multiple batches/products, and a quality-system-level failure. Number of examples alone does not determine facility-wide scope. \\
+Inferred root cause & Capital, Cultural, Mixed or Unclear. Equipment/facility/procedure deficiencies are distinguished from behavior or management failures. These are text-based interpretations, not verified causal findings. \\
+Remediation & Strong, Partial, Weak or None, according to corrective actions described in the observation. An unmentioned action does not establish that the firm failed to act later. \\
+Data integrity & Explicit failures of data trustworthiness, including unjustified invalidation or retesting of unfavorable results into compliance. Ordinary missing procedures alone do not establish this flag. \\
+Repeat finding & Explicit reference to an earlier inspection or prior finding. This model-coded field is distinct from the cross-inspection citation-template feature in Table~\ref{tab:s8_signals}. \\
+Patient risk & One of the prompt's four evidence pathways: confirmed sterile/injectable contamination; a confirmed defect in a text-named high-risk product; a defect in affirmatively released product; or release without required quality disposition. Classified-area environmental-monitoring findings follow the study's explicit rule. This is a text-supported flag, not observed injury. \\
+Confirmed contamination & Documented contamination event or the explicitly specified environmental/sterility evidence. Surface location and product contact matter. The full prompt distinguishes product-contact findings from exterior-container or equipment-surface observations. \\
+Contamination-control risk & A contamination-control gap without a confirmed event, including nonsterile shared-equipment risks. Post-processing sets this flag to false when confirmed contamination is true. \\
+Investigation failure & Inadequate investigation of a concrete event, discrepancy or failure. A general requirement to investigate, without an actual event, is insufficient. \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\subsection*{S8.2 Inspection-level feature dictionary}
+Shares use successfully or partially scored observations within the current
+inspection, not a cumulative facility history. Failed extractions are excluded
+from these denominators. Counts retain the number of observations, while
+co-occurrence indicators record the presence of findings within the same
+inspection; the findings need not occur in the same observation. The selected
+17 measures do not include every coded field. In particular, the explicit
+repeat-finding label and the template-matching repeat feature are different
+measurements. Variable names below preserve the existing analysis files.
+
+\small
+\begin{longtable}{p{.39\textwidth}p{.53\textwidth}}
+\caption{The 17 inspection measures used in the reported comparisons.}\label{tab:s8_signals}\\
+\toprule Variable & Implemented definition \\\midrule
+\endfirsthead
+\toprule Variable & Implemented definition \\\midrule
+\endhead
+\texttt{severity\_critmajor\_share} & Share coded Critical or Major. \\
+\texttt{contamination\_llm\_share} & Share with the confirmed-contamination flag. \\
+\texttt{data\_integrity\_llm\_share} & Share with the data-integrity flag. \\
+\texttt{patient\_risk\_llm\_share} & Share with the text-supported patient-risk flag. \\
+\texttt{investigation\_llm\_share} & Share with the investigation-failure flag. \\
+\texttt{repeat\_cross\_insp\_share} & Share whose standardized opening matches a citation template from an earlier inspection at the same facility, using the implemented token-overlap threshold of 0.80. A matching template does not independently verify recurrence of the same specific deficiency. \\
+\texttt{scope\_facilitywide\_share} & Share coded FacilityWide. \\
+\texttt{cultural\_root\_cause\_share} & Share coded Cultural, a model-inferred cause. \\
+\texttt{vc\_laboratorycontrolssystem\_share} & Share assigned Laboratory Controls. \\
+\texttt{vc\_qualitysystem\_share} & Share assigned Quality System. \\
+\texttt{n\_laboratorycontrolssystem\_obs} & Number assigned Laboratory Controls. \\
+\texttt{n\_qualitysystem\_obs} & Number assigned Quality System. \\
+\texttt{joint\_labcontrols\_qualitysystem} & Laboratory Controls and Quality System both occur in the inspection. \\
+\texttt{joint\_labcontrols\_dataintegrity} & A Laboratory Controls observation and a data-integrity flag both occur in the inspection. \\
+\texttt{joint\_contamination\_labcontrols} & Laboratory Controls and Facilities and Equipment both occur. This historical variable name is retained in code; its implemented definition does not require the confirmed-contamination flag. The main results table uses the descriptive label Laboratory controls + facilities/equipment. \\
+\texttt{joint\_qualitysystem\_production} & Quality System and Production both occur. \\
+\texttt{multi\_domain\_insp} & At least three distinct assigned categories occur. \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\subsection*{S8.3 Development record, delivery and provenance}
+The available record distinguishes three stages of instrument development:
+the June 2026 Redica consultation materials; the August 2026 expert-review
+calibration record; and the September 2026 round-1 disagreement review and
+rule amendments. Earlier documents describe superseded models and rules.
+Their agreement estimates are not additional validation results for the
+final instrument. The main Results reports the later held-out evaluation.
+
+Expert review motivated replacing separate personnel and records categories
+with the FDA manufacturing-system framework, broadening the patient-risk
+rule to include text-named high-risk nonsterile products with confirmed
+defects, separating confirmed contamination from control risk, and clarifying
+repeat, investigation and scope boundaries. Development disagreements then
+motivated explicit treatment of named market complaints as evidence of
+distribution, a facility-wide scope example for a defective quality-system
+template, and programmatic enforcement of contamination exclusivity.
+The September record also documents adding unjustified retesting into
+compliance to data-integrity rules and the specified classified-area
+environmental-monitoring rule. The repeat-label scoring file identifies
+four amended fields: patient risk, confirmed contamination,
+contamination-control risk and data integrity. These changes qualify the
+interpretation of annotator test--retest agreement.
+
+The two providers share a conceptual schema, but their prompts and delivery
+are not byte-identical. Anthropic receives a fixed rules block followed by
+the observation and any extracted CFR codes, with forced tool output.
+OpenAI receives an expanded prompt with a strict JSON output schema. The
+archived delivery file gives system messages and the configured output-token
+limit. Model comparisons therefore concern these complete configurations.
+
+The implementation applies categorical and Boolean coercion, contamination
+exclusivity, source-quote matching, and patient-risk rationale/scenario
+checks. A quote that fails exact or whitespace-normalized source matching
+is cleared; this does not remove the associated label or establish its
+correctness. Patient-risk checks can clear contradictory or ungrounded
+flags, but are lexical checks rather than proof of patient exposure.
+The source excerpt supplied with the prompt files records these operations.
+
+The files in \texttt{measurement\_specification/} were exported from the
+available analysis source on 20 October 2026 without importing that code or
+calling a model. The manifest records source and file SHA-256 hashes.
+Existing extraction rows identify the model and prompt version, but do not
+contain a prompt-content hash. The snapshots document the available
+implementation; establishing byte identity with each historical run remains
+part of the frozen reproducibility manifest requested in Code availability.
+The templates retain the source-code examples while leaving observation-specific
+input placeholders unfilled. Private correspondence is not part of the
+archive. Figure 1's worked example is identified separately in its caption.
+
+\clearpage
+\input{measurement_specification/prompt_transcription.tex}

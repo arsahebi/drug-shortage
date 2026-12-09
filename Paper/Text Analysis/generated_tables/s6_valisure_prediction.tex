@@ -1,0 +1,25 @@
+% Generated from Analysis/Text Analysis/valisure_validation/outputs/20261019/fixed_signal_prediction.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.3cm}lr rr >{\raggedright\arraybackslash}p{3.6cm}}
+\caption{Valisure paired continuous-outcome prediction, main cohort.}\label{tab:s6valpred}\\
+\toprule
+Outcome & Model & Cells/sites & Base RMSE & Text RMSE & Difference (95\% CI) \\\midrule
+\endfirsthead
+\multicolumn{6}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Outcome & Model & Cells/sites & Base RMSE & Text RMSE & Difference (95\% CI) \\\midrule
+\endhead
+\midrule\multicolumn{6}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Total score & Ridge & 227/62 & 25.58 & 29.28 & 3.69 (0.84, 6.48) \\
+Total score & RF & 227/62 & 26.70 & 26.90 & 0.19 (-1.95, 2.59) \\
+Dissolution & Ridge & 127/36 & 22.34 & 25.77 & 3.43 (0.42, 5.98) \\
+Dissolution & RF & 127/36 & 24.76 & 26.16 & 1.41 (-1.97, 4.60) \\
+DMF & Ridge & 227/62 & 6.65 & 7.49 & 0.84 (0.50, 2.19) \\
+DMF & RF & 227/62 & 7.51 & 7.30 & -0.21 (-1.79, 1.03) \\
+Nitrosamines & -- & 227/62 & -- & -- & Constant \\
+Toxic elements & Ridge & 227/62 & 16.89 & 16.99 & 0.10 (-0.92, 1.33) \\
+Toxic elements & RF & 227/62 & 17.46 & 16.85 & -0.61 (-1.66, 0.78) \\
+\end{longtable}
+\noindent\footnotesize The baseline contains product, inspection classification, inspection age and observation count; the text model adds all 17 fixed signals. Five folds keep connected groups together. Negative RMSE differences favor text. Intervals bootstrap fixed out-of-fold predictions by connected group and are conditional on model training. They do not cover all model-selection uncertainty. Nitrosamine penalties are constant.\par
+\endgroup

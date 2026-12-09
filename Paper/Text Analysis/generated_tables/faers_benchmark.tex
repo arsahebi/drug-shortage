@@ -1,0 +1,68 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/20261021_faers_benchmark/benchmark_summary.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{l>{\raggedright\arraybackslash}p{3cm}>{\raggedright\arraybackslash}p{4.4cm}rr}
+\caption{Fixed-algorithm FAERS comparisons using the original three FDA classifications on identical inspections.}\label{tab:benchmark}\\
+\toprule
+Model & Predictors & AUC (partition interval) & $\Delta$ vs grade & Folds \\\midrule
+\endfirsthead
+\multicolumn{5}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Model & Predictors & AUC (partition interval) & $\Delta$ vs grade & Folds \\\midrule
+\endhead
+\midrule\multicolumn{5}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+\multicolumn{5}{p{12.5cm}}{\textit{Serious reports: 129 inspections, 72 facilities}} \\
+LR & FDA 3-class & 0.516 (0.482, 0.555) & -- & 5 \\
+LR & text & 0.497 (0.427, 0.576) & -0.016 & 5 \\
+LR & text + FDA & 0.487 (0.414, 0.564) & -0.027 & 5 \\
+RF & FDA 3-class & 0.515 (0.457, 0.545) & -- & 5 \\
+RF & text & 0.453 (0.385, 0.529) & -0.065 & 5 \\
+RF & text + FDA & 0.456 (0.384, 0.537) & -0.058 & 5 \\
+SVM & FDA 3-class & 0.480 (0.419, 0.536) & -- & 5 \\
+SVM & text & 0.465 (0.391, 0.541) & -0.014 & 5 \\
+SVM & text + FDA & 0.451 (0.386, 0.509) & -0.027 & 5 \\
+GB & FDA 3-class & 0.518 (0.482, 0.555) & -- & 5 \\
+GB & text & 0.501 (0.406, 0.574) & -0.016 & 5 \\
+GB & text + FDA & 0.495 (0.398, 0.576) & -0.019 & 5 \\
+\multicolumn{5}{p{12.5cm}}{\textit{Product-defect reports: 102 inspections, 57 facilities}} \\
+LR & FDA 3-class & 0.422 (0.352, 0.486) & -- & 5 \\
+LR & text & 0.535 (0.454, 0.601) & +0.112 & 5 \\
+LR & text + FDA & 0.499 (0.419, 0.575) & +0.082 & 5 \\
+RF & FDA 3-class & 0.423 (0.356, 0.486) & -- & 5 \\
+RF & text & 0.488 (0.390, 0.582) & +0.066 & 5 \\
+RF & text + FDA & 0.474 (0.385, 0.574) & +0.053 & 5 \\
+SVM & FDA 3-class & 0.463 (0.393, 0.520) & -- & 5 \\
+SVM & text & 0.482 (0.398, 0.548) & +0.019 & 5 \\
+SVM & text + FDA & 0.459 (0.385, 0.525) & +0.002 & 5 \\
+GB & FDA 3-class & 0.423 (0.357, 0.488) & -- & 5 \\
+GB & text & 0.471 (0.385, 0.539) & +0.053 & 5 \\
+GB & text + FDA & 0.467 (0.387, 0.528) & +0.039 & 5 \\
+\multicolumn{5}{p{12.5cm}}{\textit{Defects, product-system text: 86 inspections, 53 facilities}} \\
+LR & FDA 3-class & 0.477 (0.391, 0.523) & -- & 5 \\
+LR & text & 0.631 (0.542, 0.701) & +0.150 & 5 \\
+LR & text + FDA & 0.604 (0.503, 0.675) & +0.130 & 5 \\
+RF & FDA 3-class & 0.469 (0.395, 0.528) & -- & 5 \\
+RF & text & 0.628 (0.565, 0.695) & +0.161 & 5 \\
+RF & text + FDA & 0.620 (0.556, 0.692) & +0.157 & 5 \\
+SVM & FDA 3-class & 0.492 (0.432, 0.549) & -- & 5 \\
+SVM & text & 0.702 (0.635, 0.774) & +0.217 & 5 \\
+SVM & text + FDA & 0.679 (0.604, 0.767) & +0.195 & 5 \\
+GB & FDA 3-class & 0.477 (0.396, 0.518) & -- & 5 \\
+GB & text & 0.663 (0.584, 0.731) & +0.192 & 5 \\
+GB & text + FDA & 0.659 (0.569, 0.743) & +0.191 & 5 \\
+\multicolumn{5}{p{12.5cm}}{\textit{Defects, paired all-system text: 86 inspections, 53 facilities}} \\
+LR & FDA 3-class & 0.477 (0.391, 0.523) & -- & 5 \\
+LR & text & 0.535 (0.427, 0.621) & +0.064 & 5 \\
+LR & text + FDA & 0.513 (0.411, 0.594) & +0.046 & 5 \\
+RF & FDA 3-class & 0.469 (0.395, 0.528) & -- & 5 \\
+RF & text & 0.527 (0.428, 0.607) & +0.054 & 5 \\
+RF & text + FDA & 0.517 (0.422, 0.610) & +0.052 & 5 \\
+SVM & FDA 3-class & 0.492 (0.432, 0.549) & -- & 5 \\
+SVM & text & 0.502 (0.411, 0.590) & +0.012 & 5 \\
+SVM & text + FDA & 0.496 (0.405, 0.594) & +0.011 & 5 \\
+GB & FDA 3-class & 0.477 (0.396, 0.518) & -- & 5 \\
+GB & text & 0.501 (0.401, 0.593) & +0.029 & 5 \\
+GB & text + FDA & 0.494 (0.397, 0.589) & +0.015 & 5 \\
+\end{longtable}
+\noindent\footnotesize All 100 partitions retain all five folds. Intervals are partition percentiles, not confidence intervals; differences are paired median AUC differences. LR, logistic regression; RF, random forest; SVM, radial-basis support vector machine; GB, gradient boosting. Settings are fixed without tuning. The product-system and paired all-system rows use the same inspections. Additional algorithms are post hoc sensitivity checks; SVM was subsequently chosen for the main illustration after comparison.\par
+\endgroup

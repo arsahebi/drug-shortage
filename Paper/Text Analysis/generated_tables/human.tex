@@ -1,0 +1,14 @@
+% Generated from Analysis/Text Analysis/eval/results_and_notes/models_vs_human_agreement.csv; run generate_manuscript_tables.py.
+\begin{table}[ht]
+\centering\small
+\caption{Round-1 development-set agreement with one blinded annotator. Wilson 95\% intervals; these estimates are not held-out validation.}
+\label{tab:human}
+\begin{tabular}{lrrll}\toprule
+Field & $n$ & Claude (\%) & 95\% CI & GPT (\%), 95\% CI \\\midrule
+Manufacturing system & 50 & 84 & 71.5--91.7 & 84 (71.5--91.7) \\
+Severity (Major+Moderate collapsed) & 50 & 96 & 86.5--98.9 & 90 (78.6--95.7) \\
+Scope & 50 & 86 & 73.8--93.0 & 84 (71.5--91.7) \\
+Root cause & 50 & 92 & 81.2--96.8 & 62 (48.2--74.1) \\
+Remediation & 3 & 67 & 20.8--93.9 & 100 (43.9--100.0) \\
+\bottomrule\end{tabular}
+\end{table}

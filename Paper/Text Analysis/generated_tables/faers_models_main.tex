@@ -1,0 +1,14 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/20261021_faers_benchmark/benchmark_summary.csv; run generate_manuscript_tables.py.
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Product-defect reporting comparisons across four predictive models on the same 86 inspections at 53 facilities. LLM-derived inspection signals are computed from product-system observations.}\label{tab:faers_models_main}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+Predictive model & FDA classification & LLM-derived inspection signals \\\midrule
+Logistic regression & 0.477 (0.391, 0.523) & 0.631 (0.542, 0.701) \\
+Random forest & 0.469 (0.395, 0.528) & 0.628 (0.565, 0.695) \\
+Support vector machine & 0.492 (0.432, 0.549) & 0.702 (0.635, 0.774) \\
+Gradient boosting & 0.477 (0.396, 0.518) & 0.663 (0.584, 0.731) \\
+\bottomrule\end{tabular}
+\par\smallskip\raggedright\footnotesize Values are median AUCs with 2.5th--97.5th partition percentiles over the same 100 facility-grouped five-fold partitions. FDA classification uses the original NAI/VAI/OAI categories. Percentiles describe partition sensitivity, not sampling confidence intervals. Model settings were held fixed. SVM was chosen for the illustrative figure after this comparison; all four models remain reported. Complete outcomes, combined predictors and paired all-system comparisons are in Supplementary Information \suppsection{S11}.
+\end{table}

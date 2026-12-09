@@ -1,0 +1,28 @@
+% Generated from Analysis/Text Analysis/eval/results_and_notes/round2_keyword_human_paired.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.7cm}lrrlr}
+\caption{Paired model-minus-keyword agreement differences against the same human labels. Each comparison uses 50 observations. Model-only and keyword-only counts indicate which method alone matched the annotator; differences are percentage points.}\label{tab:keyword_human_paired}\\
+\toprule
+Concept & Model & Model only & Keyword only & Difference (95\% CI) & Weighted \\\midrule
+\endfirsthead
+\multicolumn{6}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Concept & Model & Model only & Keyword only & Difference (95\% CI) & Weighted \\\midrule
+\endhead
+\midrule\multicolumn{6}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Confirmed contamination & Claude & 15 & 0 & 30 (18, 44) & 33.1 \\
+Confirmed contamination & GPT-5-mini & 15 & 0 & 30 (18, 44) & 33.1 \\
+Contamination: confirmed or risk & Claude & 7 & 1 & 12 (2, 22) & 14.8 \\
+Contamination: confirmed or risk & GPT-5-mini & 5 & 8 & -6 (-20, 8) & -3.8 \\
+Patient risk & Claude & 2 & 2 & 0 (-8, 8) & 0.4 \\
+Patient risk & GPT-5-mini & 1 & 5 & -8 (-18, 0) & -14.5 \\
+Data integrity & Claude & 8 & 5 & 6 (-8, 20) & 6.8 \\
+Data integrity & GPT-5-mini & 10 & 4 & 12 (-2, 26) & 9.5 \\
+Investigation finding & Claude & 1 & 4 & -6 (-16, 2) & -6.2 \\
+Investigation finding & GPT-5-mini & 0 & 4 & -8 (-16, -2) & -9.9 \\
+Repeat finding & Claude & 1 & 0 & 2 (0, 6) & 1.2 \\
+Repeat finding & GPT-5-mini & 1 & 0 & 2 (0, 6) & 1.2 \\
+\end{longtable}
+\noindent\footnotesize Intervals use 10,000 paired observation-bootstrap resamples (seed 20261020). They are exploratory pointwise intervals without multiplicity adjustment, not design-based sampling intervals. Weighted differences reuse the original post-stratification weights. The rules were not tuned to these labels, but the comparison was added after the original validation; it is not an independent confirmatory evaluation. For each model separately, the confirmed-contamination comparison contained 15 model-only matches to the annotator and no keyword-only matches.\par
+\endgroup

@@ -1,0 +1,20 @@
+% Generated from _factory_outcome_dqa and _quality_factory_dqa/tables/paired_text_filter.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm}rlrr>{\raggedright\arraybackslash}p{3.7cm}r}
+\caption{Paired product-system restriction on identical eligible inspections.}\label{tab:s3paired}\\
+\toprule
+Outcome & \shortstack{Inspections/\\sites} & Model & All text & Filtered & Gap (partition interval) & Wins \\\midrule
+\endfirsthead
+\multicolumn{7}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Outcome & \shortstack{Inspections/\\sites} & Model & All text & Filtered & Gap (partition interval) & Wins \\\midrule
+\endhead
+\midrule\multicolumn{7}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Serious reports & 139/74 & LR & 0.543 & 0.536 & -0.010 (-0.069, 0.053) & 39/100 \\
+Serious reports & 139/74 & RF & 0.575 & 0.563 & -0.012 (-0.068, 0.049) & 36/100 \\
+Product-defect reports & 112/58 & LR & 0.496 & 0.574 & 0.078 (0.008, 0.174) & 98/100 \\
+Product-defect reports & 112/58 & RF & 0.502 & 0.613 & 0.108 (0.038, 0.195) & 99/100 \\
+\end{longtable}
+\noindent\footnotesize The gap is filtered minus all-text AUC within a partition. The median gap need not equal the difference of the two median AUCs. Intervals and wins summarize 100 facility-grouped partitions, not sampling uncertainty or significance. No marginal AUC intervals are supplied in this paired-result file.\par
+\endgroup

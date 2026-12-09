@@ -1,0 +1,17 @@
+% Generated from Analysis/Text Analysis/eval/results_and_notes/semantic_lift_vs_regex.csv; run generate_manuscript_tables.py.
+\begin{table}[ht]
+\centering\small
+\caption{Keyword baseline and Claude extraction on 1,067 observations. Percentages are shares of all observations; agreement intervals use Wilson's formula on rates rounded in the source CSV. Neither method is treated as ground truth.}
+\label{tab:regex}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrl}\toprule
+Concept & Regex & LLM & LLM only & Regex only & Agreement (95\% CI) \\\midrule
+Contamination (confirmed) & 30.4 & 8.7 & 2.2 & 23.8 & 74.0 (71.3--76.6) \\
+Contamination (confirmed or risk) & 30.4 & 52.0 & 24.1 & 2.4 & 73.5 (70.7--76.0) \\
+Patient risk & 15.8 & 20.1 & 10.3 & 6.1 & 83.6 (81.3--85.7) \\
+Data integrity & 5.4 & 19.5 & 15.0 & 0.9 & 84.1 (81.7--86.1) \\
+Investigation & 33.6 & 32.0 & 4.0 & 5.6 & 90.3 (88.4--92.0) \\
+Repeat finding & 4.4 & 6.1 & 1.7 & 0.0 & 98.3 (97.3--98.9) \\
+\bottomrule\end{tabular}
+}%
+\end{table}

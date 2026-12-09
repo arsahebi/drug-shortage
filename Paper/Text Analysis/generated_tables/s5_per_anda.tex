@@ -1,0 +1,30 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/_per_anda_outcome_dqa/tables/repeated_cv_summary.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}r>{\raggedright\arraybackslash}p{1.6cm}l>{\raggedright\arraybackslash}p{3.7cm}r}
+\caption{Product-by-product serious-report outcome.}\label{tab:s5}\\
+\toprule
+Sample & $n$/sites & Features & Model & AUC (partition interval) & Wins \\\midrule
+\endfirsthead
+\multicolumn{6}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Sample & $n$/sites & Features & Model & AUC (partition interval) & Wins \\\midrule
+\endhead
+\midrule\multicolumn{6}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Known grade & 129/72 & FDA 3-class & LR & 0.509 (0.394, 0.546) & -- \\
+Known grade & 129/72 & FDA 3-class & RF & 0.513 (0.403, 0.559) & -- \\
+Known grade & 129/72 & OAI flag & LR & 0.539 (0.430, 0.566) & -- \\
+Known grade & 129/72 & OAI flag & RF & 0.539 (0.430, 0.566) & -- \\
+Known grade & 129/72 & text & LR & 0.489 (0.412, 0.557) & 21/100 \\
+Known grade & 129/72 & text & RF & 0.506 (0.437, 0.591) & 37/100 \\
+All inspections & 163/78 & OAI flag & LR & 0.524 (0.444, 0.551) & -- \\
+All inspections & 163/78 & OAI flag & RF & 0.524 (0.444, 0.551) & -- \\
+All inspections & 163/78 & text & LR & 0.503 (0.445, 0.568) & 41/100 \\
+All inspections & 163/78 & text & RF & 0.574 (0.508, 0.641) & 91/100 \\
+Product systems & 139/74 & OAI flag & LR & 0.536 (0.437, 0.560) & -- \\
+Product systems & 139/74 & OAI flag & RF & 0.536 (0.437, 0.560) & -- \\
+Product systems & 139/74 & text & LR & 0.548 (0.472, 0.598) & 63/100 \\
+Product systems & 139/74 & text & RF & 0.534 (0.449, 0.603) & 53/100 \\
+\end{longtable}
+\noindent\footnotesize The inspection target is whether more than half of baseline-active single-site ANDAs had more serious reports in quarters $+1$ to $+4$ than in quarters $-4$ to $-1$. Medians and 2.5th--97.5th percentiles describe 100 facility-grouped partitions. Wins counts partitions with text AUC above the OAI flag and is not a significance test. LR, logistic regression; RF, random forest.\par
+\endgroup

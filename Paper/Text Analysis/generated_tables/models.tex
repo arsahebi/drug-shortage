@@ -1,0 +1,26 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/tables/repeated_cv_summary.csv; Analysis/Text Analysis/vai_signal_validation/outputs/tables/quality_variant_robustness.csv; run generate_manuscript_tables.py.
+\begin{table}[!htbp]
+\centering\small\setlength{\tabcolsep}{4pt}
+\caption{Exploratory discrimination of a post-inspection rise in reports.}\label{tab:models}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}r>{\raggedright\arraybackslash}p{2.2cm}l>{\raggedright\arraybackslash}p{3.7cm}r}
+\toprule
+Sample & \shortstack{Inspections/\\sites} & Features & Model & AUC (partition interval) & Wins \\\midrule
+\multicolumn{6}{l}{\textit{All serious reports}} \\
+Known grade & 129/72 & FDA 3-class & LR & 0.516 (0.482, 0.555) & -- \\
+ &  & OAI flag & LR & 0.539 (0.523, 0.555) & -- \\
+ &  & text & LR & 0.497 (0.427, 0.576) & 19/100 \\
+ &  & text & RF & 0.453 (0.385, 0.529) & 3/100 \\
+All inspections & 163/78 & OAI flag & LR & 0.525 (0.464, 0.535) & -- \\
+ &  & text & LR & 0.523 (0.467, 0.573) & 52/100 \\
+ &  & text & RF & 0.510 (0.437, 0.554) & 27/100 \\
+\multicolumn{6}{l}{\textit{Product-defect reports}} \\
+Known grade & 102/57 & FDA 3-class & LR & 0.422 (0.352, 0.486) & -- \\
+ &  & OAI flag & LR & 0.433 (0.385, 0.487) & -- \\
+ &  & text & LR & 0.535 (0.454, 0.601) & 97/100 \\
+ &  & text & RF & 0.488 (0.390, 0.582) & 84/100 \\
+Product systems & 112/58 & OAI flag & RF & 0.458 (0.408, 0.506) & -- \\
+ &  & text & LR & 0.574 (0.515, 0.652) & 100/100 \\
+ &  & text & RF & 0.613 (0.559, 0.666) & 100/100 \\
+\bottomrule\end{tabular}
+\par\smallskip\raggedright\footnotesize Medians and 2.5th--97.5th percentiles over 100 facility-grouped five-fold partitions. Wins counts partitions with text AUC above the OAI flag on the identical split. Partition intervals measure sensitivity to partition choice, not sampling uncertainty; wins is a robustness summary, not a test. In samples including unknown grades, the OAI indicator codes an unknown grade as non-OAI. LR, logistic regression; RF, random forest.
+\end{table}

@@ -1,0 +1,44 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/tables/quality_variant_robustness.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.6cm}r>{\raggedright\arraybackslash}p{1.6cm}l>{\raggedright\arraybackslash}p{3.7cm}r}
+\caption{Product-defect robustness: main definition and removal of substitution reports.}\label{tab:s3}\\
+\toprule
+Sample & $n$/sites & Features & Model & AUC (partition interval) & Wins \\\midrule
+\endfirsthead
+\multicolumn{6}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Sample & $n$/sites & Features & Model & AUC (partition interval) & Wins \\\midrule
+\endhead
+\midrule\multicolumn{6}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+Main: Known grade & 102/57 & FDA 3-class & LR & 0.422 (0.352, 0.486) & -- \\
+Main: Known grade & 102/57 & FDA 3-class & RF & 0.423 (0.356, 0.486) & -- \\
+Main: Known grade & 102/57 & OAI flag & LR & 0.433 (0.385, 0.487) & -- \\
+Main: Known grade & 102/57 & OAI flag & RF & 0.434 (0.385, 0.494) & -- \\
+Main: Known grade & 102/57 & text & LR & 0.535 (0.454, 0.601) & 97/100 \\
+Main: Known grade & 102/57 & text & RF & 0.488 (0.390, 0.582) & 84/100 \\
+Main: All inspections & 131/63 & OAI flag & LR & 0.467 (0.417, 0.516) & -- \\
+Main: All inspections & 131/63 & OAI flag & RF & 0.469 (0.419, 0.516) & -- \\
+Main: All inspections & 131/63 & text & LR & 0.515 (0.458, 0.570) & 89/100 \\
+Main: All inspections & 131/63 & text & RF & 0.507 (0.434, 0.566) & 80/100 \\
+Main: Product systems & 112/58 & OAI flag & LR & 0.460 (0.408, 0.509) & -- \\
+Main: Product systems & 112/58 & OAI flag & RF & 0.458 (0.408, 0.506) & -- \\
+Main: Product systems & 112/58 & text & LR & 0.574 (0.515, 0.652) & 100/100 \\
+Main: Product systems & 112/58 & text & RF & 0.613 (0.559, 0.666) & 100/100 \\
+No substitution: Known grade & 95/54 & FDA 3-class & LR & 0.419 (0.356, 0.525) & -- \\
+No substitution: Known grade & 95/54 & FDA 3-class & RF & 0.430 (0.361, 0.525) & -- \\
+No substitution: Known grade & 95/54 & OAI flag & LR & 0.429 (0.370, 0.487) & -- \\
+No substitution: Known grade & 95/54 & OAI flag & RF & 0.430 (0.370, 0.487) & -- \\
+No substitution: Known grade & 95/54 & text & LR & 0.569 (0.509, 0.642) & 100/100 \\
+No substitution: Known grade & 95/54 & text & RF & 0.535 (0.454, 0.603) & 99/100 \\
+No substitution: All inspections & 123/61 & OAI flag & LR & 0.461 (0.417, 0.518) & -- \\
+No substitution: All inspections & 123/61 & OAI flag & RF & 0.462 (0.417, 0.519) & -- \\
+No substitution: All inspections & 123/61 & text & LR & 0.530 (0.455, 0.623) & 92/100 \\
+No substitution: All inspections & 123/61 & text & RF & 0.476 (0.409, 0.550) & 55/100 \\
+No substitution: Product systems & 107/56 & OAI flag & LR & 0.470 (0.411, 0.532) & -- \\
+No substitution: Product systems & 107/56 & OAI flag & RF & 0.469 (0.406, 0.530) & -- \\
+No substitution: Product systems & 107/56 & text & LR & 0.501 (0.419, 0.580) & 70/100 \\
+No substitution: Product systems & 107/56 & text & RF & 0.554 (0.489, 0.612) & 93/100 \\
+\end{longtable}
+\noindent\footnotesize Medians and 2.5th--97.5th percentiles over 100 facility-grouped five-fold partitions. Wins counts partitions with text AUC above the OAI-flag baseline on the same partition. This is a robustness summary, not a test or a sampling confidence interval. Unknown grades enter the OAI-flag baseline as non-OAI. LR, logistic regression; RF, random forest. The product-system sample contains inspections with at least one retained product-system observation.\par
+\endgroup
