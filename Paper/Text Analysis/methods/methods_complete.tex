@@ -380,8 +380,13 @@ post hoc sensitivity checks. Settings were fixed without tuning. The main
 figure uses SVM consistently across outcomes and predictor sets. This
 illustrative choice was made after observing its performance in the
 four-model comparison. All algorithms and combined models remain reported
-in Supplementary Information \suppsection{S11}; model selection was not nested
-within validation, and the displayed AUC is an exploratory estimate.
+in Supplementary Information \suppsection{S11}. To account for this choice, a
+nested analysis selected among the four algorithms by facility-grouped
+five-fold cross-validation within each outer training set, refit the
+selected algorithm on that training set and scored it on the outer test
+facilities, using the same 100 outer partitions. A reference model used
+only the log of one plus the facility's product-defect reports in
+quarters $-4$ to $-1$.
 
 All inspections from a facility remain together in five-fold
 cross-validation. Scaling is fitted within each training fold. We score
@@ -437,6 +442,32 @@ company-product score with the same within-product comparison and
 facility-clustered uncertainty. Holm correction covers the 17 text signals
 within each specification. Because the score reuses claims-based patient
 behavior, it is not independent of the abandonment outcome.
+
+\paragraph{Switch-design patient outcomes.}
+This analysis uses the delivered MarketScan counts by labeler, exact
+product and quarter (2016Q1--2024Q3). A switch is a fill that is at least
+the third of that exact product in a patient's history and whose previous
+fill came from a different labeler. For each labeler, product and quarter,
+$O$ is the number of emergency visits in the 90 days after its switches
+and $B$ the number in the 90 days before. The expected count is
+$E=B\theta$, where $\theta$ is the after-to-before ratio summed over all
+other labelers of the same product in the same quarter and cohort; rows
+without another labeler are excluded from both $O$ and $E$. Labeler rows
+are attributed to one finished-dose facility as above, and $O$ and $E$ are
+summed over a facility's products in quarters $-4$ to $-1$ and $+1$ to
+$+4$ around each inspection, pooling commercial and Medicare-supplement
+switches; Medicare-supplement windows must end by 2022Q4. The score is
+$50+100\{1-(O+0.5)/(E+0.5)\}$. Inspections need at least 300 switches in
+each window. Ordinary least squares regresses the post-inspection score on
+one text signal per 10 percentage points, the pre-inspection score and
+centered inspection year, with facility-clustered standard errors and
+$t$ intervals. Holm correction covers the two prespecified signals,
+Critical-or-Major share and data-integrity share. OAI versus other
+classifications is fitted separately among inspections with a known
+classification. The plan was recorded before text features were joined to
+the scores. The design follows a claims-based quality score developed
+with the MarketScan team; patient-level covariate adjustment is not
+available in the aggregated files.
 
 Valisure's main cohort requires a unique facility in the complete
 cross-source map before restricting to text-covered facilities. Inspection

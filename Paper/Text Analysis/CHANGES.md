@@ -279,3 +279,14 @@ Verification: rebuilt the main and supplementary PDFs without overflow or unreso
 - Updated the existing Overleaf project (`https://www.overleaf.com/project/6ada0f375f1ee035db9dc06c`) in place, preserving its current manuscript text and draft date. Renamed the project to match the title. Its author block was already empty and remains empty. Recompiled and verified the title page with no displayed author names. Saved UI confirmation in `output/overleaf/20261029_title_authors_overleaf.jpg`.
 - Local author names and affiliations are retained behind `\showauthorsfalse`; changing that switch to `\showauthorstrue` restores them. The manuscript body is byte-for-byte unchanged. Pre-revision sources, PDFs and ZIP are in `archive/20261029_pre_title_authors/`.
 - Rebuilt local PDFs (17-page short Methods and 25-page complete Methods) and the Overleaf ZIP. Verified the new title and absent authors on the title pages, visually inspected both manuscript title pages and the supplementary outline, and compiled the refreshed ZIP independently with pdfLaTeX/BibTeX without overflow or unresolved references. No analysis or dataset changed.
+
+## New outcome evidence and honest model selection, 9 December 2026
+
+Pre-revision sources are in `archive/20261209_pre_new_results/`. All new analyses come from the independent audit and pre-specified tests committed on 9 December (`Analysis/Text Analysis/eval/audits/20261209/`, `vai_signal_validation/17`–`20`, `switch_outcome_specification.md`).
+
+- Abstract (143 words): nested cross-validated AUC 0.67 replaces the post-selection 0.702 headline; adds the prespecified claims result.
+- Reliability: notes that remediation and repeat flags are nearly constant in the held-out sample; agreement without them is 77.3% of 450 labels.
+- FAERS: SVM retained, with nested algorithm selection (SVM chosen in 68% of outer folds, held-out AUC 0.668, 0.570–0.733), a prior-year reporting-volume reference (0.57–0.61) and a facility-block reassignment check (fewer than 2% of 200 reassignments reach the observed AUC). Figure 5 caption and Table 1 note updated; `generate_manuscript_tables.py` carries the same note.
+- New Results subsection: switch-design patient outcomes in MarketScan (61 inspections, 34 facilities). Critical-or-Major share −0.77 points per 10 pp (p=0.054, Holm 0.11); data-integrity share and OAI null. A TODO asks for the supplementary table.
+- Discussion and Limitations updated accordingly, including the post hoc drug-related-diagnosis version and the absence of hospital days in the aggregated claims. Short and full Methods describe nested selection and the switch design.
+- The hidden-risk recall test was run but is not reported, by author decision.

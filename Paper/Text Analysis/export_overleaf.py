@@ -31,9 +31,9 @@ def main():
         '\\externaldocument[supp-]{output/build/supplementary_information}\n', '')
     text = replace_once(text,
         '\\ifdefined\\buildCompleteManuscript\n'
-        '\\date{Complete working draft, 21 October 2026}\n'
-        '\\else\n\\date{Advisor review draft, 21 October 2026}\n\\fi',
-        '\\date{Advisor review draft, 21 October 2026}')
+        '\\date{Complete working draft, 9 December 2026}\n'
+        '\\else\n\\date{Advisor review draft, 9 December 2026}\n\\fi',
+        '\\date{Advisor review draft, 9 December 2026}')
     text = replace_once(text,
         '% Advisor-facing supplement references are intentional placeholders.\n'
         '% The complete wrapper restores full Methods and real supplementary references.\n',

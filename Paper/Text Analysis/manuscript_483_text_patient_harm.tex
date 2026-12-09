@@ -48,9 +48,9 @@
 \author{}
 \fi
 \ifdefined\buildCompleteManuscript
-\date{Complete working draft, 21 October 2026}
+\date{Complete working draft, 9 December 2026}
 \else
-\date{Advisor review draft, 21 October 2026}
+\date{Advisor review draft, 9 December 2026}
 \fi
 % Advisor-facing supplement references are intentional placeholders.
 % The complete wrapper restores full Methods and real supplementary references.
@@ -66,7 +66,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. We evaluated language-model coding of 1,067 observations from 246 inspections at 98 facilities. Held-out agreement was 79.5\% across 550 labels from 50 observations (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\% across 220 labels (79.5--91.8\%). Factual flags transferred better across models than inferred causes. Among 160 classified drug-quality inspections, narrative measures varied within FDA classifications; 49 of 125 VAI inspections had a Critical-or-Major share at least as high as the OAI median. Exploratory analyses did not support anticipating general serious-report rises. In a post hoc analysis of 86 inspections, product-system text discriminated product-defect reporting increases with support-vector-machine AUC 0.702, compared with 0.492 for three-category FDA classification. This exploratory result requires external validation; additional outcomes provided no robust corroboration. Validated extraction makes inspection content measurable beyond classification, while model-dependent judgments and limited outcome attribution constrain downstream use.
+Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. We evaluated language-model coding of 1,067 observations from 246 inspections at 98 facilities. Held-out agreement was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. Factual flags transferred better across models than inferred causes. Among 160 classified drug-quality inspections, narrative measures varied within FDA classifications; 49 of 125 VAI inspections had a Critical-or-Major share at least as high as the OAI median. Narrative measures did not anticipate serious adverse-event reporting. In a post hoc analysis of 86 inspections, product-system text discriminated product-defect reporting increases (nested cross-validated AUC 0.67), compared with 0.49 for FDA classification. In a prespecified claims analysis, patients switching to products from facilities with more severe findings had more emergency visits than expected ($p=0.054$); FDA classification showed no association. These exploratory results require external validation.
 \end{abstract}
 
 \section{Introduction}
@@ -186,7 +186,8 @@ inform drug-quality surveillance.
 We evaluated three questions: whether large language models (LLMs) can reliably code
 inspection findings, whether the LLM-derived inspection signals distinguish inspections
 within the same FDA classification, and whether they are associated with
-subsequent serious adverse-event and product-defect reporting. Figure~\ref{fig:pipeline}
+subsequent serious adverse-event and product-defect reporting and with
+patient outcomes recorded in insurance claims. Figure~\ref{fig:pipeline}
 summarizes the measurement framework. We report extraction agreement first,
 then the content of the coded findings and their relationship to FDA
 classifications, followed by exploratory outcome analyses.
@@ -234,7 +235,10 @@ observations. Validation used 50 new observations that had not contributed
 to rule development, each with 11 human labels. Claude agreed with the
 blinded annotator on 79.5\% of these 550 labels (95\% CI 74.7--83.8\%);
 GPT-5-mini agreed on 76.2\% (71.1--80.9\%). The overlapping intervals do
-not establish superiority of one model. Agreement varied by field
+not establish superiority of one model. Two fields were nearly constant
+in this sample: the annotator recorded a remediation signal for 2 of the
+50 observations and an explicit repeat for 1. Excluding these two fields,
+Claude agreed on 77.3\% of 450 labels. Agreement varied by field
 (Figure~\ref{fig:agreement}a). For severity, exact agreement across four
 tiers was 52.0\%, compared with 82.0\% for the Critical-or-Major grouping
 used in the subsequent inspection-level analyses. Supplementary
@@ -411,10 +415,18 @@ AUC of 0.502. Thus, the improvement reflects the content restriction,
 rather than simply evaluating a different set of inspections.
 
 The pattern also appeared with logistic regression, random forest and
-gradient boosting (Table~\ref{tab:faers_models_main}). SVM had the highest
-observed AUC and was chosen for Figure~\ref{fig:outcomes} after examining
-this comparison; all four models remain reported. This display choice
-does not establish SVM's superiority on new inspections. Model settings and complete
+gradient boosting (Table~\ref{tab:faers_models_main}). Because SVM was
+displayed after it had the highest AUC, we also selected the algorithm
+inside each training set by nested cross-validation and scored the
+selected model only on held-out facilities. SVM was selected in 68\% of
+outer folds, and the held-out AUC was 0.668 (0.570--0.733).
+A reference model using only the facility's product-defect reports in
+the year before the inspection reached 0.57--0.61 across algorithms,
+because facilities with few prior reports had more room to rise. The
+text signals therefore exceeded this volume benchmark by a smaller margin
+than they exceeded FDA classification. When text profiles were reassigned
+among facilities 200 times, an SVM AUC as high as the observed value
+occurred in fewer than 2\% of reassignments. Model settings and complete
 comparisons are in Methods and Supplementary Information \suppsection{S11}. These exploratory results support
 further evaluation of product-relevant narrative content for surveillance.
 They do not establish greater specificity for product defects: reporting
@@ -425,7 +437,7 @@ using an outcome definition and text filter fixed in advance.
 \begin{figure}[!htbp]
 \captionsetup{font=small}
 \centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure4_outcomes.pdf}
-\caption{\textbf{LLM-derived inspection signals and three-category FDA classification compared on the same inspections.} Support-vector-machine discrimination of post-inspection increases in serious adverse-event reports and product-defect reports. The final comparison computes LLM-derived inspection signals using only product-system observations. SVM is used consistently across outcomes and was chosen for display after inspecting the four-model comparison in Table~\ref{tab:faers_models_main}. Both predictor sets use the same inspections and facility-grouped folds in each comparison. Points show median AUC over 100 five-fold partitions; bars show the 2.5th--97.5th percentiles across partitions, indicating partition sensitivity rather than sampling confidence intervals. The dashed line marks chance-level ranking. Product-system observations concern Production, Laboratory Controls, Materials, and Packaging and Labeling. All four predictive models, combined predictors and paired filter checks are in Supplementary Information \suppsection{S11}. These post hoc comparisons require external validation.}
+\caption{\textbf{LLM-derived inspection signals and three-category FDA classification compared on the same inspections.} Support-vector-machine discrimination of post-inspection increases in serious adverse-event reports and product-defect reports. The final comparison computes LLM-derived inspection signals using only product-system observations. SVM is used consistently across outcomes; it was chosen for display after the four-model comparison in Table~\ref{tab:faers_models_main}, and nested algorithm selection gives a held-out AUC of 0.668 for the product-system comparison. Both predictor sets use the same inspections and facility-grouped folds in each comparison. Points show median AUC over 100 five-fold partitions; bars show the 2.5th--97.5th percentiles across partitions, indicating partition sensitivity rather than sampling confidence intervals. The dashed line marks chance-level ranking. Product-system observations concern Production, Laboratory Controls, Materials, and Packaging and Labeling. All four predictive models, combined predictors and paired filter checks are in Supplementary Information \suppsection{S11}. These post hoc comparisons require external validation.}
 \label{fig:outcomes}
 \end{figure}
 \FloatBarrier
@@ -433,8 +445,42 @@ using an outcome definition and text filter fixed in advance.
 \input{generated_tables/faers_models_main.tex}
 \FloatBarrier
 
-Supplementary Information \suppsection{S6} retains the claims and laboratory-quality
-analyses, which did not provide robust corroborating evidence.
+\subsection{Patient outcomes after switching to an inspected facility's products}
+\label{sec:switch}
+
+FAERS reports depend on who chooses to report. We therefore examined
+patient outcomes recorded in MarketScan commercial and Medicare-supplement
+claims from 2016 to 2024, using a design in which each patient serves as
+their own comparison. When an established patient's refill changes from
+one manufacturer to another, we count emergency visits in the 90 days
+before and after the switch. The expected count after the switch is the
+patient's prior count multiplied by the after-to-before ratio for all
+other manufacturers of the same ingredient, form, route and strength in
+the same quarter. A facility scores 50 when its patients' events match
+this expectation, and each point below 50 corresponds to 1\% more events
+than expected. We scored each inspected facility's products in the four
+quarters before and after the inspection. The analysis plan, including
+the two text signals tested and the adjustment for the pre-inspection
+score and inspection year, was recorded before text features were joined
+to the claims.
+
+Sixty-one inspections at 34 facilities had at least 300 switches in each
+window. A 10-percentage-point higher Critical-or-Major share was
+associated with a 0.77-point lower post-inspection score, or about 0.8\%
+more emergency visits than expected (95\% CI $-1.56$ to $0.02$ points;
+$p=0.054$; Holm-adjusted $p=0.11$ over the two signals). The estimate was
+similar among NAI and VAI inspections ($-0.79$ points, $p=0.18$, 42
+inspections) and when failure-mode diagnosis encounters were added to
+emergency visits ($-0.74$ points, $p=0.052$). Data-integrity share showed
+no association ($0.08$ points, $p=0.85$), nor did OAI classification
+($-0.19$ points, $p=0.95$, 53 inspections with a known classification).
+The direction agrees with the product-defect comparison, but the estimate
+does not reach conventional significance in this sample.
+\todo{Add the switch-design results table to Supplementary Information S6.}
+
+Supplementary Information \suppsection{S6} retains earlier claims analyses based on
+stopping after a switch and the laboratory-quality analyses, which did not
+provide robust corroborating evidence.
 
 \section{Discussion}
 \label{sec:discussion}
@@ -442,8 +488,8 @@ analyses, which did not provide robust corroborating evidence.
 This study shows how LLM coding can make detailed manufacturing findings
 available for systematic comparison and product-quality research. The
 extracted fields differed in reliability, distinguished findings within
-the same FDA inspection classification, and provided an exploratory link
-to subsequent product-defect reporting. Together, these findings support
+the same FDA inspection classification, and provided exploratory links
+to subsequent product-defect reporting and patients' emergency visits. Together, these findings support
 examining inspection content when deciding which manufacturing problems
 need follow-up and which associated products warrant closer surveillance.
 
@@ -496,7 +542,10 @@ inspection profile on the same inspections. This pattern suggests that
 matching the inspection content to the surveillance question may be
 more informative than combining every recorded deficiency. The weak
 results for general serious adverse-event reporting further motivate
-focusing evaluation on product-quality concerns. The relevant application
+focusing evaluation on product-quality concerns. The claims analysis
+points the same way: patients switching to products from facilities
+with more severe findings had somewhat more emergency visits afterward,
+whereas OAI classification showed no difference. The relevant application
 is therefore investigating possible product problems associated with a
 facility, rather than estimating an individual patient's risk of harm.
 
@@ -553,11 +602,18 @@ The application-to-facility link cannot identify the plant that made an
 individual patient's unit. The within-VAI data-integrity association did
 not survive multiple-comparison correction, and the additional outcome
 analyses did not provide robust corroboration (Supplementary Information
-\suppsection{S3} and \suppsection{S6}). Overlapping reporting definitions
+\suppsection{S3} and \suppsection{S6}). The switch-design claims analysis
+used aggregated counts for 61 inspections and labeler-to-facility linkage,
+and its primary estimate did not reach $p<0.05$. A version restricted to
+drug-specific failure-mode diagnoses, examined after the primary result,
+pointed in the same direction but was too sparse at the facility level to
+be informative. The aggregated claims do not identify hospital days, so
+the outcome cannot separate drug-related stays from other emergency use. Overlapping reporting definitions
 also prevent a clean test of specificity for product defects.
 
-The product-defect outcome, text restriction and displayed SVM were
-selected after earlier results were examined. Facility-grouped validation
+The product-defect outcome and text restriction were selected after
+earlier results were examined. Nested cross-validation accounts for the
+later choice of algorithm, but not for these choices. Facility-grouped validation
 separates training and evaluation facilities; repeated partitions measure
 split sensitivity, not independent replication or sampling confidence
 intervals\cite{Kapoor2023Leakage,Varoquaux2018CV}. Predictive performance
