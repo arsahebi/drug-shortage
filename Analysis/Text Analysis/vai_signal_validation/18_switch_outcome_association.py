@@ -3,6 +3,8 @@
 ────────────────────────────────────────────────────────────────────────────
 Fits exactly the models in switch_outcome_specification.md (recorded and
 committed before this script joined text features to switch scores).
+The "dx" outcome (failure-mode encounters only) was added AFTER the
+primary ER result was seen, at the PI's request, and is labeled post hoc.
 
 Inputs
   outputs/20261209_switch_event_score/inspection_switch_scores.parquet  (17)
@@ -49,7 +51,7 @@ def fit(sub, x, ev):
 
 
 rows = []
-for ev in ("er", "erdx"):
+for ev in ("er", "erdx", "dx"):
     for cohort, sub in (("all", d), ("NAI/VAI", d[d.dqa_grade.isin(["NAI", "VAI"])])):
         for x in ("di10", "cm10"):
             rows.append(dict(cohort=cohort, **fit(sub, x, ev)))
@@ -57,9 +59,9 @@ for ev in ("er", "erdx"):
 r = pd.DataFrame(rows)
 for (cohort, ev), idx in r[r.predictor != "oai"].groupby(["cohort", "outcome"]).groups.items():
     r.loc[idx, "p_holm"] = multipletests(r.loc[idx, "p"], method="holm")[1]
-r["role"] = np.where((r.outcome == "er") & (r.cohort == "all") & (r.predictor != "oai"), "primary",
+r["role"] = np.where(r.outcome == "dx", "post hoc: drug-related dx", np.where((r.outcome == "er") & (r.cohort == "all") & (r.predictor != "oai"), "primary",
                      np.where(r.predictor == "oai", "comparator",
-                              np.where(r.cohort == "NAI/VAI", "secondary", "sensitivity")))
+                              np.where(r.cohort == "NAI/VAI", "secondary", "sensitivity"))))
 
 OUT.mkdir(parents=True, exist_ok=True)
 r.to_csv(OUT / "results.csv", index=False)

@@ -26,6 +26,8 @@ What the aggregate files allow, and what they do not
     Our files have ER visits (er_*) and failure-mode diagnosis ENCOUNTERS
     (dx_*), which can overlap with ER visits. Two event definitions:
       er    ER visits only
+      dx    failure-mode encounters only (drug-related; added 2026-12-09
+            after the ER result, at the PI's request)
       erdx  ER visits + failure-mode encounters (closest to the deck,
             may double-count an ER visit carrying a failure-mode code)
   - Scope: 13 Valisure ingredients minus the five acute ones (01b rule),
@@ -77,6 +79,7 @@ _spec.loader.exec_module(b01)
 PK = b01.PRODUCT_KEY
 LP = ["manufacturer_labeler_code"] + PK
 EVENTS = {"er": (["er_visits_after_90d"], ["er_visits_before_90d"]),
+          "dx": (["dx_visits_after_90d"], ["dx_visits_before_90d"]),
           "erdx": (["er_visits_after_90d", "dx_visits_after_90d"],
                    ["er_visits_before_90d", "dx_visits_before_90d"])}
 MIN_SW = 300
