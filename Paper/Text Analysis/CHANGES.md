@@ -290,3 +290,14 @@ Pre-revision sources are in `archive/20261209_pre_new_results/`. All new analyse
 - New Results subsection: switch-design patient outcomes in MarketScan (61 inspections, 34 facilities). Critical-or-Major share −0.77 points per 10 pp (p=0.054, Holm 0.11); data-integrity share and OAI null. A TODO asks for the supplementary table.
 - Discussion and Limitations updated accordingly, including the post hoc drug-related-diagnosis version and the absence of hospital days in the aggregated claims. Short and full Methods describe nested selection and the switch design.
 - The hidden-risk recall test was run but is not reported, by author decision.
+
+## Switch outcome on the observed/expected scale, 10 December 2026
+
+Pre-edit copies in `archive/20261210_pre_ratio/`.
+
+- Section 2.6 now reports the switch-design outcome as excess emergency visits, 100 x (observed/expected - 1), instead of the 0-100 score. The excess is the score subtracted from 50, so it is the same model with signs flipped and the same p values: Critical-or-Major share +0.77 percentage points per 10 pp (-0.02 to 1.56, p=0.054). The switch design is credited to the MarketScan team; the score itself is no longer used.
+- New raw-rate sensitivity analysis (`vai_signal_validation/21_switch_raw_visit_rates.py`): visits per switch with no comparison to other manufacturers. Critical/Major null (rate ratio 1.006, p=0.41). The only signal, data integrity in NAI/VAI, was 1.035 (p<0.001) under Poisson but 1.017 (p=0.058) under negative binomial. Summarized in 2.6 and Limitations.
+- Supplement S6 (complete version): new Tables S15 (switch design, every estimate) and S16 (raw rates). This closes the Dec 9 TODO.
+- Methods (complete): outcome defined as excess, the relabeling from the recorded plan stated, sensitivity analysis described.
+- `18_switch_outcome_association.py` fits the excess directly; verified equal to 50 minus score on every row.
+- Section and subsection headings are now numbered (secnumdepth 2).

@@ -581,6 +581,37 @@ def faers_benchmark() -> None:
               'All 100 partitions retain all five folds. Intervals are partition percentiles, not confidence intervals; differences are paired median AUC differences. LR, logistic regression; RF, random forest; SVM, radial-basis support vector machine; GB, gradient boosting. Settings are fixed without tuning. The product-system and paired all-system rows use the same inspections. Additional algorithms are post hoc sensitivity checks; SVM was subsequently chosen for the main illustration after comparison.')
 
 
+def switch_design() -> None:
+    """S6: switch-design claims outcomes (scripts 18 and 21 in vai_signal_validation)."""
+    names = {'cm10': 'Critical-or-Major share', 'di10': 'Data-integrity share', 'oai': 'OAI vs NAI/VAI'}
+    events = {'er': 'ER visits', 'erdx': 'ER + drug-related', 'dx': 'Drug-related'}
+    cohorts = {'all': 'All', 'NAI/VAI': 'NAI/VAI', 'known grade': 'Known class.'}
+    source = VAI / '20261209_switch_outcome/results.csv'
+    data = []
+    for ev in ('er', 'erdx', 'dx'):
+        for r in rows(source):
+            if r['outcome'] != ev:
+                continue
+            data.append([events[ev] + (r' (post hoc)' if ev == 'dx' else ''), cohorts[r['cohort']], names[r['predictor']],
+                         r['n'] + '/' + r['plants'], interval(r, 'est', 'lo', 'hi', 2), prob(r['p']),
+                         prob(r['p_holm']) if r['p_holm'] else '--'])
+    longtable('s6_switch_ratio.tex', str(source.relative_to(ROOT)),
+              'Switch-design patient outcomes: change in post-inspection excess events relative to other manufacturers of the same product.',
+              'tab:s6switch', r'p{2.7cm}p{1.6cm}p{3.4cm}rp{3.0cm}rr',
+              ['Events', 'Cohort', 'Signal', 'n/sites', r'Points (95\% CI)', '$p$', 'Holm $p$'], data,
+              r'Excess is $100\{(O+0.5)/(E+0.5)-1\}$, the percentage more events than expected from other manufacturers of the same product in the same quarter, in the four quarters after the inspection. Estimates are per 10 percentage points of the signal, or OAI versus NAI or VAI, from ordinary least squares adjusted for the pre-inspection excess and centered inspection year, with facility-clustered standard errors. The ER-visit rows for all inspections are the prespecified primary analysis; Holm correction covers the two text signals within each events-by-inspections group. Drug-related encounters were added after the primary result was seen.')
+    source = VAI / '20261210_switch_raw_rates/results.csv'
+    data = [[events[r['outcome']], cohorts[r['cohort']], names[r['predictor']], r['n'] + '/' + r['plants'],
+             f"{float(r['rho_post']):.2f} ({prob(r['p_rho_post'])})",
+             interval(r, 'RR', 'lo', 'hi', 3), prob(r['p']), f"{float(r['RR_nb']):.3f} ({prob(r['p_nb'])})"]
+            for r in rows(source)]
+    longtable('s6_switch_raw.tex', str(source.relative_to(ROOT)),
+              'Switch-design sensitivity analysis: raw visit rates without the comparison to other manufacturers.',
+              'tab:s6switchraw', r'p{1.8cm}p{1.5cm}p{2.6cm}rp{1.6cm}p{2.7cm}rp{1.7cm}',
+              ['Events', 'Cohort', 'Signal', 'n/sites', r'$\rho$ ($p$)', r'Poisson RR (95\% CI)', '$p$', r'NB RR ($p$)'], data,
+              r'Outcome is visits in the 90 days after switching to products made at the facility, per switch, in the four quarters after the inspection. $\rho$ is the Spearman correlation with the post-inspection rate. Rate ratios are per 10 percentage points, or OAI versus NAI or VAI, from Poisson regression with log switches as offset, adjusted for the log pre-inspection rate and centered inspection year, with facility-clustered standard errors. Poisson weights inspections by switch volume; the negative binomial (NB) fit, with dispersion estimated, weights them more evenly. This analysis was requested after the primary result and is not adjusted for multiple comparisons.')
+
+
 if __name__ == '__main__':
     round2()
     main_models()
@@ -600,5 +631,6 @@ if __name__ == '__main__':
     cvtable('s5_per_anda.tex', VAI/'_per_anda_outcome_dqa/tables/repeated_cv_summary.csv',
             'Product-by-product serious-report outcome.', 'tab:s5')
     marketscan()
+    switch_design()
     valisure()
     faers_benchmark()

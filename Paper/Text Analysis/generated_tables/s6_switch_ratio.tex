@@ -1,0 +1,31 @@
+% Generated from Analysis/Text Analysis/vai_signal_validation/outputs/20261209_switch_outcome/results.csv; run generate_manuscript_tables.py.
+\begingroup\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{3.4cm}r>{\raggedright\arraybackslash}p{3.0cm}rr}
+\caption{Switch-design patient outcomes: change in post-inspection excess events relative to other manufacturers of the same product.}\label{tab:s6switch}\\
+\toprule
+Events & Cohort & Signal & n/sites & Points (95\% CI) & $p$ & Holm $p$ \\\midrule
+\endfirsthead
+\multicolumn{7}{l}{\small\tablename\ \thetable\ (continued)}\\\toprule
+Events & Cohort & Signal & n/sites & Points (95\% CI) & $p$ & Holm $p$ \\\midrule
+\endhead
+\midrule\multicolumn{7}{r}{\small Continued on next page}\\
+\endfoot
+\bottomrule\endlastfoot
+ER visits & All & Data-integrity share & 61/34 & -0.08 (-0.93, 0.77) & 0.8519 & 0.8519 \\
+ER visits & All & Critical-or-Major share & 61/34 & 0.77 (-0.02, 1.56) & 0.0544 & 0.1088 \\
+ER visits & NAI/VAI & Data-integrity share & 42/27 & 0.28 (-0.94, 1.50) & 0.6382 & 0.6382 \\
+ER visits & NAI/VAI & Critical-or-Major share & 42/27 & 0.79 (-0.38, 1.97) & 0.1772 & 0.3544 \\
+ER visits & Known class. & OAI vs NAI/VAI & 53/30 & 0.19 (-5.56, 5.93) & 0.9474 & -- \\
+ER + drug-related & All & Data-integrity share & 61/34 & -0.10 (-0.82, 0.62) & 0.7777 & 0.7777 \\
+ER + drug-related & All & Critical-or-Major share & 61/34 & 0.74 (-0.01, 1.48) & 0.0521 & 0.1041 \\
+ER + drug-related & NAI/VAI & Data-integrity share & 42/27 & 0.17 (-0.85, 1.19) & 0.7382 & 0.7382 \\
+ER + drug-related & NAI/VAI & Critical-or-Major share & 42/27 & 0.66 (-0.40, 1.72) & 0.2139 & 0.4279 \\
+ER + drug-related & Known class. & OAI vs NAI/VAI & 53/30 & -0.76 (-5.74, 4.22) & 0.7574 & -- \\
+Drug-related (post hoc) & All & Data-integrity share & 60/33 & 1.50 (-2.94, 5.93) & 0.4964 & 0.9351 \\
+Drug-related (post hoc) & All & Critical-or-Major share & 60/33 & 1.02 (-1.81, 3.86) & 0.4676 & 0.9351 \\
+Drug-related (post hoc) & NAI/VAI & Data-integrity share & 41/26 & 1.01 (-3.98, 5.99) & 0.6815 & 1.0000 \\
+Drug-related (post hoc) & NAI/VAI & Critical-or-Major share & 41/26 & -0.32 (-3.53, 2.90) & 0.8408 & 1.0000 \\
+Drug-related (post hoc) & Known class. & OAI vs NAI/VAI & 52/29 & 5.50 (-16.49, 27.49) & 0.6123 & -- \\
+\end{longtable}
+\noindent\footnotesize Excess is $100\{(O+0.5)/(E+0.5)-1\}$, the percentage more events than expected from other manufacturers of the same product in the same quarter, in the four quarters after the inspection. Estimates are per 10 percentage points of the signal, or OAI versus NAI or VAI, from ordinary least squares adjusted for the pre-inspection excess and centered inspection year, with facility-clustered standard errors. The ER-visit rows for all inspections are the prespecified primary analysis; Holm correction covers the two text signals within each events-by-inspections group. Drug-related encounters were added after the primary result was seen.\par
+\endgroup

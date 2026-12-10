@@ -23,6 +23,9 @@ sample and predictors as 18 so results are comparable):
   2. Poisson regression: post visits ~ predictor + log(pre rate + 0.5/1000)
      + centered year, offset log(post switches), SE clustered by plant.
      Rate ratio per 10 pp (or OAI vs not).
+  3. Same model as negative binomial (dispersion estimated), which
+     weights inspections more evenly than Poisson; Poisson leans on the
+     plants with the most switches.
 
 Inputs: outputs/20261209_switch_event_score/inspection_switch_scores.parquet
         step01 (shares), step00 (DQA grade)
@@ -65,7 +68,10 @@ def poisson(sub, x, ev):
     m = sm.GLM(s[f"all_post_O_{ev}"], X, family=sm.families.Poisson(),
                offset=np.log(s.all_post_n_sw)).fit(cov_type="cluster", cov_kwds={"groups": s.fei}, use_t=True)
     lo, hi = np.exp(m.conf_int().loc[x])
-    return dict(RR=np.exp(m.params[x]), lo=lo, hi=hi, p=m.pvalues[x])
+    nb = sm.NegativeBinomial(s[f"all_post_O_{ev}"], X, exposure=s.all_post_n_sw).fit(
+        disp=0, maxiter=200, cov_type="cluster", cov_kwds={"groups": s.fei})
+    return dict(RR=np.exp(m.params[x]), lo=lo, hi=hi, p=m.pvalues[x],
+                RR_nb=np.exp(nb.params[x]), p_nb=nb.pvalues[x])
 
 
 rows = []

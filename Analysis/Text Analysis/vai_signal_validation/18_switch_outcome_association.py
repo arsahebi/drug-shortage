@@ -6,6 +6,13 @@ committed before this script joined text features to switch scores).
 The "dx" outcome (failure-mode encounters only) was added AFTER the
 primary ER result was seen, at the PI's request, and is labeled post hoc.
 
+Outcome scale (changed 2026-12-10, PI request): the spec's score
+50 + 100(1 - R), R = (O+0.5)/(E+0.5), is replaced by the plain excess
+100(R - 1) = % more events than expected from other makers of the same
+product. This is an exact linear relabeling (excess = 50 - score), so
+p values are unchanged and estimates flip sign. The pre-inspection
+control uses the same scale.
+
 Inputs
   outputs/20261209_switch_event_score/inspection_switch_scores.parquet  (17)
   step01 (integer counts for the shares), step00 (DQA grade, keep flag)
@@ -39,8 +46,15 @@ d["di10"], d["cm10"] = d.di / 10, d.cm / 10
 d["oai"] = (d.dqa_grade == "OAI").astype(float)
 
 
+for _ev in ("er", "erdx", "dx"):
+    for _side in ("pre", "post"):
+        _E = d[f"all_{_side}_E_{_ev}"]
+        # Same missing rule as 17's score: undefined when nothing is expected.
+        d[f"{_side}_excess_{_ev}"] = (100 * ((d[f"all_{_side}_O_{_ev}"] + 0.5) / (_E + 0.5) - 1)).where(_E > 0)
+
+
 def fit(sub, x, ev):
-    y, pre = f"all_post_score_{ev}", f"all_pre_score_{ev}"
+    y, pre = f"post_excess_{ev}", f"pre_excess_{ev}"
     s = sub.dropna(subset=[y, pre, x])
     X = sm.add_constant(s[[x, pre, "year_c"]])
     m = sm.OLS(s[y], X).fit(cov_type="cluster", cov_kwds={"groups": s.fei}, use_t=True)
@@ -69,8 +83,8 @@ d.to_csv(OUT / "rows.csv", index=False)
 txt = ["# Switch-design patient outcomes vs 483 text (spec: switch_outcome_specification.md)", "",
        f"Sample: {len(d)} inspections, {d.fei.nunique()} plants with >= {MIN_SW} switches each side; "
        f"grades {d.dqa_grade.fillna('none').replace('', 'none').value_counts().to_dict()}", "",
-       "Estimate = change in post-inspection score (points; 50 = average maker, lower = more ER events) "
-       "per 10 pp higher share, or for OAI vs not.", "",
+       "Estimate = change in post-inspection excess (% more events than expected from other makers "
+       "of the same product; 0 = same as peers) per 10 pp higher share, or for OAI vs not.", "",
        r.round(4).to_string(index=False)]
 (OUT / "RESULTS.md").write_text("\n".join(txt) + "\n")
 print("\n".join(txt))

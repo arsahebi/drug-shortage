@@ -456,27 +456,38 @@ one manufacturer to another, we count emergency visits in the 90 days
 before and after the switch. The expected count after the switch is the
 patient's prior count multiplied by the after-to-before ratio for all
 other manufacturers of the same ingredient, form, route and strength in
-the same quarter. A facility scores 50 when its patients' events match
-this expectation, and each point below 50 corresponds to 1\% more events
-than expected. We scored each inspected facility's products in the four
-quarters before and after the inspection. The analysis plan, including
-the two text signals tested and the adjustment for the pre-inspection
-score and inspection year, was recorded before text features were joined
-to the claims.
+the same quarter. Dividing observed by expected visits gives a ratio of 1
+when a facility's patients fare like patients switching to other
+manufacturers of the same product. We report the ratio as excess visits,
+so a value of 10 means 10\% more visits than expected. We computed it for
+each inspected facility's products in the four quarters before and after
+the inspection. The analysis plan, including the two text signals tested
+and the adjustment for the pre-inspection excess and inspection year, was
+recorded before text features were joined to the claims.
 
 Sixty-one inspections at 34 facilities had at least 300 switches in each
-window. A 10-percentage-point higher Critical-or-Major share was
-associated with a 0.77-point lower post-inspection score, or about 0.8\%
-more emergency visits than expected (95\% CI $-1.56$ to $0.02$ points;
-$p=0.054$; Holm-adjusted $p=0.11$ over the two signals). The estimate was
-similar among NAI and VAI inspections ($-0.79$ points, $p=0.18$, 42
-inspections) and when failure-mode diagnosis encounters were added to
-emergency visits ($-0.74$ points, $p=0.052$). Data-integrity share showed
-no association ($0.08$ points, $p=0.85$), nor did OAI classification
-($-0.19$ points, $p=0.95$, 53 inspections with a known classification).
-The direction agrees with the product-defect comparison, but the estimate
-does not reach conventional significance in this sample.
-\todo{Add the switch-design results table to Supplementary Information S6.}
+window. After the inspection, their patients had about as many emergency
+visits as expected on average (mean excess 0.1\%, SD 9.4). A
+10-percentage-point higher Critical-or-Major share was associated with
+0.77 percentage points more excess emergency visits (95\% CI $-0.02$ to
+$1.56$; $p=0.054$; Holm-adjusted $p=0.11$ over the two signals). The
+estimate was similar among NAI and VAI inspections (0.79, $p=0.18$, 42
+inspections) and when drug-related diagnosis encounters were added to
+emergency visits (0.74, $p=0.052$). Data-integrity share showed no
+association ($-0.08$, $p=0.85$), nor did OAI classification (0.19,
+$p=0.95$, 53 inspections with a known classification).
+
+Without the comparison to other manufacturers, raw visit rates per switch
+showed no association with Critical-or-Major share (rate ratio 1.006 per
+10 percentage points, $p=0.41$). Raw rates largely reflect which drugs a
+facility makes, and the facility's own pre-inspection rate absorbs that
+only in part. The one raw-rate association, data-integrity share among
+NAI and VAI inspections (rate ratio 1.035, $p<0.001$), rested on the
+facilities with the most switches and weakened to 1.017 ($p=0.058$) when
+facilities were weighted more evenly. Supplementary Information
+\suppsection{S6} reports both analyses in full. The direction of the
+primary estimate agrees with the product-defect comparison, but it does
+not reach conventional significance in this sample.
 
 Supplementary Information \suppsection{S6} retains earlier claims analyses based on
 stopping after a switch and the laboratory-quality analyses, which did not
@@ -607,7 +618,9 @@ used aggregated counts for 61 inspections and labeler-to-facility linkage,
 and its primary estimate did not reach $p<0.05$. A version restricted to
 drug-specific failure-mode diagnoses, examined after the primary result,
 pointed in the same direction but was too sparse at the facility level to
-be informative. The aggregated claims do not identify hospital days, so
+be informative, and raw visit rates without the comparison to other
+manufacturers showed no consistent association. The aggregated claims do
+not identify hospital days, so
 the outcome cannot separate drug-related stays from other emergency use. Overlapping reporting definitions
 also prevent a clean test of specificity for product defects.
 

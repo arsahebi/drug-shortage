@@ -456,18 +456,26 @@ without another labeler are excluded from both $O$ and $E$. Labeler rows
 are attributed to one finished-dose facility as above, and $O$ and $E$ are
 summed over a facility's products in quarters $-4$ to $-1$ and $+1$ to
 $+4$ around each inspection, pooling commercial and Medicare-supplement
-switches; Medicare-supplement windows must end by 2022Q4. The score is
-$50+100\{1-(O+0.5)/(E+0.5)\}$. Inspections need at least 300 switches in
-each window. Ordinary least squares regresses the post-inspection score on
-one text signal per 10 percentage points, the pre-inspection score and
+switches; Medicare-supplement windows must end by 2022Q4. The outcome is
+the excess $100\{(O+0.5)/(E+0.5)-1\}$, the percentage more visits than
+expected, set to missing when $E=0$. The recorded plan stated the same
+quantity on a score scale, $50$ minus the excess; the relabeling changes
+signs but not $p$ values. Inspections need at least 300 switches in
+each window. Ordinary least squares regresses the post-inspection excess on
+one text signal per 10 percentage points, the pre-inspection excess and
 centered inspection year, with facility-clustered standard errors and
 $t$ intervals. Holm correction covers the two prespecified signals,
 Critical-or-Major share and data-integrity share. OAI versus other
 classifications is fitted separately among inspections with a known
 classification. The plan was recorded before text features were joined to
-the scores. The design follows a claims-based quality score developed
-with the MarketScan team; patient-level covariate adjustment is not
-available in the aggregated files.
+the claims measures. The switch design follows one developed with the
+MarketScan team; patient-level covariate adjustment is not available in
+the aggregated files. A sensitivity analysis, added after the primary
+result, drops the comparison to other manufacturers: post-inspection
+visits are modeled by Poisson and negative binomial regression with log
+switches as offset, adjusting for the log pre-inspection rate per switch
+and centered year, with facility-clustered standard errors, alongside
+Spearman correlations with the post-inspection rate.
 
 Valisure's main cohort requires a unique facility in the complete
 cross-source map before restricting to text-covered facilities. Inspection
