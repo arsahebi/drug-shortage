@@ -25,6 +25,19 @@ Run order: `01_build_combined_dataset.py` → `02_build_interactive_network.py`
 (optional, standalone) → `03_build_interactive_dashboard.py` (main output,
 `fei_dashboard.html` — open directly in a browser, no server needed).
 
+### `facility_findings_profile.html` (new, 2026-12-10)
+
+Built by `fei_inspection_explorer/04_build_findings_profile.py` from
+`findings_profile_template.html`. A facility page for the ProPublica Rx Inspector
+idea (meeting with John Gray, 2026-12-10): layer 1 shows what inspectors found in
+plain language (only LLM fields with >= 78% held-out human agreement; repeats from
+cross-inspection citation matching) and where each inspection's Critical/Major share
+sits within its FDA class; layer 3 lists ProPublica-linked products and the
+switch-design prototype (ER visits vs other makers). No facility score (layer 2)
+until the escalation test in `Analysis/Text Analysis/facility_index/` supports one.
+Embeds Redica-derived quotes, so keep internal. Gitignored output; rebuild with
+`python 04_build_findings_profile.py`.
+
 ## `processed/code/2025-12-18-eda_redica_iqvia_dashboard.py` (dormant)
 
 A December 2025 Metformin-specific EDA dashboard (IQVIA volumes vs. Redica inspection

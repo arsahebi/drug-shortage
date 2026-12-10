@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facility Findings Profile (research prototype)</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --panel:#ffffff; --ink:#1d2330; --muted:#5f6675; --line:#e3e1dc;
+    --accent:#2b5c8a; --nai:#2e7d4f; --vai:#b7791f; --oai:#b03a2e; --soft:#eef2f6;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:18px 28px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:19px;font-weight:650;letter-spacing:-.01em}
+  header p{margin:4px 0 0;color:var(--muted);max-width:980px}
+  .tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+       padding:2px 8px;border-radius:999px;background:#fbeee0;color:#8a4b0f;margin-left:8px;vertical-align:2px}
+  .wrap{display:grid;grid-template-columns:320px 1fr;height:calc(100vh - 86px)}
+  aside{border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+  .controls{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+  input,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+  .list{overflow:auto;flex:1}
+  .item{padding:9px 12px;border-bottom:1px solid #f0eeea;cursor:pointer}
+  .item:hover{background:var(--soft)} .item.on{background:#e3ecf5}
+  .item b{display:block;font-weight:600;font-size:13px}
+  .item span{color:var(--muted);font-size:12px}
+  main{overflow:auto;padding:22px 28px 60px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .card h2{margin:0 0 2px;font-size:17px} .card h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650}
+  .sub{color:var(--muted)}
+  .kpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:110px}
+  .kpi .v{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums} .kpi .l{font-size:12px;color:var(--muted)}
+  .badge{display:inline-block;font-size:12px;font-weight:650;padding:1px 8px;border-radius:5px;color:#fff}
+  .NAI{background:var(--nai)} .VAI{background:var(--vai)} .OAI{background:var(--oai)} .NONE{background:#8a909c}
+  .insp{border-top:1px solid var(--line);padding:14px 0 6px}
+  .insp:first-of-type{border-top:0;padding-top:4px}
+  .insp-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .insp-head .date{font-weight:650}
+  .found{margin:8px 0 6px;max-width:860px}
+  .found li{margin:2px 0}
+  .pctline{margin:6px 0 4px;color:var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+  .chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--soft);color:#33415a}
+  details{margin-top:6px} summary{cursor:pointer;color:var(--accent);font-weight:600}
+  table{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eeece8;vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .f{display:inline-block;font-size:11px;padding:0 6px;border-radius:4px;margin:1px 2px 1px 0;background:#f1e4e2;color:#7a2a20}
+  .f.cm{background:#f6dcd8} .q{color:#3b4252;font-style:italic}
+  .note{font-size:12.5px;color:var(--muted);max-width:900px}
+  .warn{border-left:3px solid #c98a3a;background:#fdf7ef;padding:10px 14px;border-radius:6px;font-size:13px}
+  svg text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--muted)}
+  .pos{color:var(--oai);font-weight:600} .neg{color:var(--nai);font-weight:600}
+  .empty{color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+<header>
+  <h1>Facility Findings Profile <span class="tag">Research prototype, not a quality score</span></h1>
+  <p>What FDA inspectors wrote on Form 483, coded by a language model and summarized in plain language,
+     alongside the products ProPublica links to each facility. FDA's classification (NAI, VAI, OAI) is shown
+     as FDA assigned it; the profile adds what that single label leaves out.</p>
+</header>
+<div class="wrap">
+  <aside>
+    <div class="controls">
+      <input id="q" placeholder="Search firm, FEI, country or drug…" autocomplete="off">
+      <select id="sort">
+        <option value="name">Sort: firm name</option>
+        <option value="cm">Sort: latest Critical/Major share</option>
+        <option value="vaihigh">VAI inspections with OAI-level severity first</option>
+        <option value="n">Sort: number of inspections with 483 text</option>
+      </select>
+    </div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<script>
+/*__DATA__*/
+const pct = x => Math.round(100*x) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const clsBadge = c => `<span class="badge ${c||'NONE'}">${c||'Class not matched'}</span>`;
+const plural = (n, one, many) => `${n} ${n===1?one:(many||one+'s')}`;
+
+function latest(f){ return f.inspections[0]; }
+function vaiHigh(f){ return f.inspections.some(i => i.cls==="VAI" && META.oai_median!==null && i.cm_share >= META.oai_median); }
+
+function renderList(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const s = document.getElementById("sort").value;
+  let rows = FAC.filter(f => !q || (f.name+" "+f.fei+" "+f.country+" "+f.products.map(p=>p.ing).join(" ")).toLowerCase().includes(q));
+  const by = {
+    name:(a,b)=>a.name.localeCompare(b.name),
+    cm:(a,b)=>latest(b).cm_share-latest(a).cm_share,
+    vaihigh:(a,b)=>(vaiHigh(b)-vaiHigh(a))||latest(b).cm_share-latest(a).cm_share,
+    n:(a,b)=>b.inspections.length-a.inspections.length};
+  rows.sort(by[s]);
+  document.getElementById("list").innerHTML = rows.map(f => {
+    const l = latest(f);
+    return `<div class="item${f.fei===cur?' on':''}" data-fei="${f.fei}"><b>${esc(f.name)}</b>
+      <span>${esc(f.country)} · FEI ${f.fei} · ${plural(f.inspections.length,'483')} · latest 483 ${l.date.slice(0,4)} (${l.cls||'class n/a'})</span></div>`;
+  }).join("") || `<div class="item empty">No match</div>`;
+  document.querySelectorAll(".item[data-fei]").forEach(el => el.onclick = () => show(+el.dataset.fei));
+}
+
+// Strip plot: every reference inspection's Critical/Major share by FDA class; this inspection highlighted.
+function strip(i){
+  const W=520, H=104, L=46, R=14, rows=["NAI","VAI","OAI"], y={NAI:22,VAI:50,OAI:78};
+  const x = v => L + v*(W-L-R);
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Critical or Major share compared with all inspections by FDA class">`;
+  [0,.25,.5,.75,1].forEach(t => g += `<line x1="${x(t)}" x2="${x(t)}" y1="10" y2="${H-14}" stroke="#eceae5"/><text x="${x(t)}" y="${H-2}" text-anchor="middle">${t*100}%</text>`);
+  rows.forEach(c => {
+    g += `<text x="${L-8}" y="${y[c]+4}" text-anchor="end">${c}</text>`;
+    (META.dist[c]||[]).forEach((v,k) => { const j=((k*37)%11-5)*0.9;
+      g += `<circle cx="${x(v).toFixed(1)}" cy="${(y[c]+j).toFixed(1)}" r="2.6" fill="var(--${c.toLowerCase()})" opacity=".28"/>`; });
+  });
+  if(META.oai_median!==null) g += `<line x1="${x(META.oai_median)}" x2="${x(META.oai_median)}" y1="10" y2="${H-14}" stroke="var(--oai)" stroke-dasharray="3 3"/>`;
+  const cy = i.cls ? y[i.cls] : 50;
+  g += `<circle cx="${x(i.cm_share)}" cy="${cy}" r="6.5" fill="none" stroke="#111" stroke-width="2"/>`;
+  return g + `</svg><div class="note">Each dot is one inspection in this corpus (${Object.entries(META.n_ref).map(([k,v])=>k+' '+v).join(', ')}); the ring is this inspection; the dashed line is the OAI median.</div>`;
+}
+
+function foundList(i){
+  const items = [];
+  items.push(`<b>${i.n_cm} of ${plural(i.n_obs,'observation')}</b> (${pct(i.cm_share)}) coded Critical or Major`);
+  if(i.n_di) items.push(`${plural(i.n_di,'observation')} involving <b>data integrity</b> (records, audit trails, data reliability)`);
+  if(i.n_contam) items.push(`${plural(i.n_contam,'observation')} describing <b>confirmed contamination</b>`);
+  if(i.n_contam_risk) items.push(`${plural(i.n_contam_risk,'observation')} describing a <b>contamination-control risk</b>`);
+  if(i.n_invest) items.push(`${plural(i.n_invest,'observation')} about <b>failed or inadequate investigations</b>`);
+  if(i.n_patient) items.push(`${plural(i.n_patient,'observation')} where the model saw a possible <b>risk to patients</b>`);
+  if(i.n_repeat) items.push(`${plural(i.n_repeat,'citation')} <b>repeating</b> one from the facility's previous inspection`);
+  if(items.length===1) items.push(`None of the observations were coded for data integrity, contamination, investigation failure or patient risk`);
+  return `<ul class="found">${items.map(t=>`<li>${t}</li>`).join("")}</ul>`;
+}
+
+function pctLine(i){
+  if(!i.cls) return `<div class="pctline sub">FDA classification for this date could not be matched, so no within-class comparison.</div>`;
+  let t = `Critical/Major share is higher than <b>${i.pct}%</b> of ${i.cls} inspections in this corpus.`;
+  if(i.cls==="VAI" && META.oai_median!==null && i.cm_share >= META.oai_median)
+    t += ` <b>At or above the OAI median</b>: FDA judged this inspection "some issues, no further action", yet its findings are as serious as a typical OAI.`;
+  if(i.cls==="OAI" && i.pct < 25) t += ` Lighter findings than most OAI inspections.`;
+  return `<div class="pctline">${t}</div>`;
+}
+
+function obsTable(i){
+  const fl = o => [o.cm?'<span class="f cm">Critical/Major</span>':'', o.di?'<span class="f">Data integrity</span>':'',
+    o.contam?'<span class="f">Contamination</span>':'', o.crisk?'<span class="f">Contam. risk</span>':'',
+    o.inv?'<span class="f">Investigation</span>':'', o.pat?'<span class="f">Patient risk</span>':''].join("");
+  return `<details><summary>Show the ${plural(i.n_obs,'observation')}</summary><table>
+    <tr><th>#</th><th>System</th><th>Model codes</th><th>Evidence the model cited</th></tr>
+    ${i.obs.map(o=>`<tr><td>${o.n}</td><td>${esc(o.sys)}</td><td>${fl(o)||'<span class="sub">none</span>'}</td><td class="q">${esc(o.quote)}</td></tr>`).join("")}
+  </table></details>`;
+}
+
+function products(f){
+  let h = `<h3>Products linked by ProPublica Rx Inspector</h3>`;
+  if(!f.products.length) return h + `<p class="empty">This facility is not in ProPublica's NDC-to-facility file.</p>`;
+  h += `<p class="sub">${plural(f.n_ndc,'generic product code')} across ${plural(f.products.length,'ingredient')}.</p><table>
+    <tr><th>Ingredient</th><th class="num">NDCs</th><th>Labelers (first 3)</th><th>Link method</th></tr>
+    ${f.products.slice(0,25).map(p=>`<tr><td>${esc(p.ing)}${p.api_only?' <span class="chip">API only</span>':''}</td><td class="num">${p.n_ndc}</td><td>${esc(p.labelers.join("; "))}</td><td>${esc(p.method)}</td></tr>`).join("")}
+  </table>${f.products.length>25?`<p class="note">Showing 25 of ${f.products.length} ingredients.</p>`:''}`;
+  h += `<h3 style="margin-top:18px">Patients switching to this maker's products (switch design, prototype)</h3>`;
+  if(!f.switch.length) return h + `<p class="empty">No product from this facility had ${META.min_sw}+ manufacturer switches in the MarketScan files we hold.</p>`;
+  h += `<table><tr><th>Product</th><th class="num">Switches</th><th class="num">ER visits vs. other makers</th></tr>
+    ${f.switch.map(s=>`<tr><td>${esc(s.product)}</td><td class="num">${s.n_sw.toLocaleString()}</td>
+      <td class="num ${s.excess>0?'pos':'neg'}">${s.excess>0?'+':''}${s.excess}%</td></tr>`).join("")}</table>
+    <p class="note">ER visits in the 90 days after patients switch to this maker's product, compared with what switching to other makers of the same product in the same quarter predicts.
+    Our rebuild from aggregate MarketScan counts, without patient-level adjustment; the MarketScan team's product score is meant to replace it.
+    Single products swing widely; treat this as context, not a verdict.</p>`;
+  return h;
+}
+
+let cur = null;
+function show(fei){
+  cur = fei; renderList();
+  const f = FAC.find(x => x.fei===fei), c = f.counts;
+  const sysTot = {}; f.inspections.forEach(i => i.systems.forEach(([k,v]) => sysTot[k]=(sysTot[k]||0)+v));
+  document.getElementById("main").innerHTML = `
+    <div class="card"><h2>${esc(f.name)}</h2>
+      <div class="sub">FEI ${f.fei} · ${esc(f.country)} · latest FDA inspection on file: ${esc(f.latest_class)}</div>
+      <div class="kpis">
+        <div class="kpi"><div class="v">${f.inspections.length}</div><div class="l">483s with coded text</div></div>
+        <div class="kpi"><div class="v">${c.inspections}</div><div class="l">FDA inspections on file</div></div>
+        <div class="kpi"><div class="v">${c.oai}</div><div class="l">OAI classifications</div></div>
+        <div class="kpi"><div class="v">${c.warning_letters}</div><div class="l">Warning letters</div></div>
+        <div class="kpi"><div class="v">${c.recalls}</div><div class="l">Recalls</div></div>
+        <div class="kpi"><div class="v">${c.import_refusals}</div><div class="l">Import refusals</div></div>
+      </div>
+      <div class="chips" style="margin-top:12px">${Object.entries(sysTot).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc(k)}: ${v}</span>`).join("")}</div>
+    </div>
+    <div class="card"><h3>What inspectors found</h3>
+      ${f.inspections.map(i => `<div class="insp">
+        <div class="insp-head"><span class="date">${i.date}</span>${clsBadge(i.cls)}<span class="sub">${plural(i.n_obs,'observation')}</span></div>
+        ${foundList(i)}${pctLine(i)}${strip(i)}
+        <div class="chips">${i.systems.map(([k,v])=>`<span class="chip">${esc(k)} ${v}</span>`).join("")}</div>
+        ${obsTable(i)}</div>`).join("")}
+    </div>
+    <div class="card">${products(f)}</div>
+    <div class="card warn"><b>How to read this.</b> Codes come from a language model reading FDA Form 483 text; in held-out checks it matched a human annotator on 78–92% of the fields shown here, so individual codes can be wrong (open the observations to see the evidence it cited).
+      Fields that matched less reliably (four-level severity, scope, root cause) are not shown. A 483 lists what inspectors observed, not FDA's final judgment.
+      Serious findings do not mean a particular drug is unsafe, and nobody should stop a medication because of this page.
+      Products are linked by ProPublica Rx Inspector (CC BY-NC 4.0), which notes its mapping is incomplete.</div>`;
+  document.getElementById("main").scrollTop = 0;
+}
+
+document.getElementById("q").oninput = renderList;
+document.getElementById("sort").onchange = renderList;
+const start = [...FAC].sort((a,b)=>(vaiHigh(b)-vaiHigh(a))||b.inspections.length-a.inspections.length)[0];
+renderList(); show(start.fei);
+</script>
+</body>
+</html>
