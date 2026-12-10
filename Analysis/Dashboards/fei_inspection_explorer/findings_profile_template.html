@@ -55,6 +55,16 @@
   svg text{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--muted)}
   .pos{color:var(--oai);font-weight:600} .neg{color:var(--nai);font-weight:600}
   .empty{color:var(--muted);font-style:italic}
+  .tabs{display:flex;gap:6px;margin-top:10px}
+  .tabs button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;color:var(--ink)}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .charthead{font-weight:600;font-size:13px;margin:10px 0 2px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin:4px 0 2px}
+  .legend svg text{fill:var(--muted)}
+  .nextline{margin:6px 0;font-size:13px;padding:6px 10px;background:#f7f7f4;border-radius:6px}
+  .nextline b.bad{color:var(--oai)}
+  .wrap.corpus{grid-template-columns:1fr} .wrap.corpus aside{display:none}
+  td.badrow{color:var(--oai);font-weight:600}
 </style>
 </head>
 <body>
@@ -63,8 +73,9 @@
   <p>What FDA inspectors wrote on Form 483, coded by a language model and summarized in plain language,
      alongside the products ProPublica links to each facility. FDA's classification (NAI, VAI, OAI) is shown
      as FDA assigned it; the profile adds what that single label leaves out.</p>
+  <div class="tabs"><button id="t1" class="on">Facility profiles</button><button id="t2">After a VAI with serious findings: what happened next?</button></div>
 </header>
-<div class="wrap">
+<div class="wrap" id="wrap">
   <aside>
     <div class="controls">
       <input id="q" placeholder="Search firm, FEI, country or drug…" autocomplete="off">
@@ -107,21 +118,30 @@ function renderList(){
   document.querySelectorAll(".item[data-fei]").forEach(el => el.onclick = () => show(+el.dataset.fei));
 }
 
-// Strip plot: every reference inspection's Critical/Major share by FDA class; this inspection highlighted.
+// Dot chart: every graded 483 in the corpus by FDA class, placed by Critical/Major share; this one ringed.
 function strip(i){
-  const W=520, H=104, L=46, R=14, rows=["NAI","VAI","OAI"], y={NAI:22,VAI:50,OAI:78};
+  const W=600, H=132, L=96, R=16, rows=["NAI","VAI","OAI"], y={NAI:28,VAI:58,OAI:88};
   const x = v => L + v*(W-L-R);
-  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Critical or Major share compared with all inspections by FDA class">`;
-  [0,.25,.5,.75,1].forEach(t => g += `<line x1="${x(t)}" x2="${x(t)}" y1="10" y2="${H-14}" stroke="#eceae5"/><text x="${x(t)}" y="${H-2}" text-anchor="middle">${t*100}%</text>`);
+  let g = `<div class="charthead">Where this inspection sits among the ${Object.values(META.n_ref).reduce((a,b)=>a+b,0)} graded inspections in our corpus</div>
+    <svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px" role="img" aria-label="Critical or Major share compared with all inspections by FDA class">`;
+  [0,.25,.5,.75,1].forEach(t => g += `<line x1="${x(t)}" x2="${x(t)}" y1="14" y2="102" stroke="#eceae5"/><text x="${x(t)}" y="114" text-anchor="middle">${t*100}%</text>`);
+  g += `<text x="${x(.5)}" y="128" text-anchor="middle">Share of the inspection's observations coded Critical or Major →</text>`;
   rows.forEach(c => {
-    g += `<text x="${L-8}" y="${y[c]+4}" text-anchor="end">${c}</text>`;
-    (META.dist[c]||[]).forEach((v,k) => { const j=((k*37)%11-5)*0.9;
-      g += `<circle cx="${x(v).toFixed(1)}" cy="${(y[c]+j).toFixed(1)}" r="2.6" fill="var(--${c.toLowerCase()})" opacity=".28"/>`; });
+    g += `<text x="${L-10}" y="${y[c]+4}" text-anchor="end" style="font-weight:600;fill:var(--${c.toLowerCase()})">${c}</text>`;
+    g += `<text x="${L-10}" y="${y[c]+15}" text-anchor="end" style="font-size:10px">${(META.n_ref[c]||0)} insp.</text>`;
+    (META.dist[c]||[]).forEach((v,k) => { const j=((k*37)%11-5)*1.1;
+      g += `<circle cx="${x(v).toFixed(1)}" cy="${(y[c]+j).toFixed(1)}" r="2.7" fill="var(--${c.toLowerCase()})" opacity=".3"/>`; });
   });
-  if(META.oai_median!==null) g += `<line x1="${x(META.oai_median)}" x2="${x(META.oai_median)}" y1="10" y2="${H-14}" stroke="var(--oai)" stroke-dasharray="3 3"/>`;
-  const cy = i.cls ? y[i.cls] : 50;
-  g += `<circle cx="${x(i.cm_share)}" cy="${cy}" r="6.5" fill="none" stroke="#111" stroke-width="2"/>`;
-  return g + `</svg><div class="note">Each dot is one inspection in this corpus (${Object.entries(META.n_ref).map(([k,v])=>k+' '+v).join(', ')}); the ring is this inspection; the dashed line is the OAI median.</div>`;
+  if(META.oai_median!==null){
+    g += `<line x1="${x(META.oai_median)}" x2="${x(META.oai_median)}" y1="10" y2="102" stroke="var(--oai)" stroke-dasharray="3 3"/>`;
+    g += `<text x="${x(META.oai_median)+4}" y="10" style="fill:var(--oai);font-size:10px">typical OAI (median ${pct(META.oai_median)})</text>`;
+  }
+  const cy = i.cls ? y[i.cls] : 58;
+  g += `<circle cx="${x(i.cm_share)}" cy="${cy}" r="7" fill="none" stroke="#111" stroke-width="2.2"/>`;
+  g += `<text x="${Math.min(x(i.cm_share)+10, W-90)}" y="${cy-9}" style="fill:#111;font-weight:600">this inspection</text>`;
+  return g + `</svg><div class="note">Each faint dot is one inspection (one Form 483) from our corpus, in the row of the class FDA gave it.
+    Further right means a larger share of its observations were coded Critical or Major. Dots right of the dashed line are at least as serious as the typical OAI inspection.
+    Only the ${Object.values(META.n_ref).reduce((a,b)=>a+b,0)} of ${META.n_insp} 483s with a matched FDA class are plotted; FDA's full inspection list is much longer (see the history below), but most inspections have no 483 text in our data.</div>`;
 }
 
 function foundList(i){
@@ -174,8 +194,141 @@ function products(f){
   return h;
 }
 
+function nextLine(i){
+  const m = META.windows[0], n = i.next[String(m)];
+  const nx = n.next_date ? `next FDA drug-quality inspection ${n.next_date} (${n.next_cls||'class n/a'})` : `no later FDA drug-quality inspection on file (through ${META.insp_end})`;
+  const bad = [];
+  if(n.oai) bad.push(`<b class="bad">OAI</b>`);
+  if(n.wl) bad.push(`<b class="bad">warning letter</b>`);
+  if(n.rec) bad.push(`<b class="bad">${plural(n.rec,'drug recall')}</b>${n.rec12?` (${n.rec12} Class I/II)`:''}`);
+  const within = bad.length ? bad.join(", ") : `no OAI, warning letter or drug recall`;
+  return `<div class="nextline"><b>What happened next.</b> ${nx}. Within ${m} months: ${within}${n.complete?'':` <span class="sub">(follow-up not complete; recall data end ${META.rec_end})</span>`}.</div>`;
+}
+
+// Facility timeline: Critical/Major share for coded 483s on top, then lanes of FDA events.
+function timeline(f){
+  const ds = [...f.history.map(h=>h.date), ...f.recalls.map(r=>r.date), ...f.wl, ...f.ir, ...f.inspections.map(i=>i.date)];
+  if(!ds.length) return '';
+  const y0 = Math.min(...ds.map(d=>+d.slice(0,4))), y1 = Math.max(2026, ...ds.map(d=>+d.slice(0,4)));
+  const W=900, L=130, R=16, t0=Date.UTC(y0,0,1), t1=Date.UTC(y1+1,0,1);
+  const X = d => L + (Date.parse(d)-t0)/(t1-t0)*(W-L-R);
+  const SY = v => 92 - v*70;          // share panel 22..92
+  const lane = {insp:122, wl:146, rec:170, ir:194}, H=226;
+  const col = c => c ? `var(--${c.toLowerCase()})` : '#8a909c';
+  const recCol = {"Class I":"var(--oai)","Class II":"var(--vai)","Class III":"#8a909c"};
+  let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Facility timeline">`;
+  for(let yr=y0; yr<=y1+1; yr++){
+    const xx = L + (Date.UTC(yr,0,1)-t0)/(t1-t0)*(W-L-R);
+    g += `<line x1="${xx}" x2="${xx}" y1="14" y2="${H-20}" stroke="${yr%5===0?'#dedbd4':'#f0eeea'}"/>`;
+    if(yr<=y1 && (y1-y0<12 || yr%2===0)) g += `<text x="${xx+3}" y="${H-6}">${yr}</text>`;
+  }
+  [0,.5,1].forEach(v => g += `<text x="${L-8}" y="${SY(v)+4}" text-anchor="end" style="font-size:10px">${v*100}%</text><line x1="${L}" x2="${W-R}" y1="${SY(v)}" y2="${SY(v)}" stroke="#f0eeea"/>`);
+  g += `<text x="6" y="40" style="font-weight:600">Critical/Major</text><text x="6" y="54">share of 483</text><text x="6" y="68">observations</text>`;
+  if(META.oai_median!==null) g += `<line x1="${L}" x2="${W-R}" y1="${SY(META.oai_median)}" y2="${SY(META.oai_median)}" stroke="var(--oai)" stroke-dasharray="3 3" opacity=".6"/>`;
+  const pts = [...f.inspections].sort((a,b)=>a.date.localeCompare(b.date));
+  if(pts.length>1) g += `<polyline points="${pts.map(i=>X(i.date).toFixed(1)+','+SY(i.cm_share).toFixed(1)).join(' ')}" fill="none" stroke="#9aa3b2" stroke-width="1.5"/>`;
+  pts.forEach(i => g += `<circle cx="${X(i.date)}" cy="${SY(i.cm_share)}" r="5" fill="${col(i.cls)}"><title>${i.date} · ${i.cls||'class n/a'} · ${i.n_cm} of ${i.n_obs} observations Critical/Major (${pct(i.cm_share)})</title></circle>`);
+  const lab = (k,t) => g += `<text x="6" y="${lane[k]+4}" style="font-weight:600">${t}</text><line x1="${L}" x2="${W-R}" y1="${lane[k]}" y2="${lane[k]}" stroke="#f0eeea"/>`;
+  lab('insp','FDA inspections'); lab('wl','Warning letters'); lab('rec','Drug recalls'); lab('ir','Import refusals');
+  [...f.history].reverse().forEach(h => {
+    const r = h.dqa ? 5.5 : 3.5;
+    g += `<circle cx="${X(h.date)}" cy="${lane.insp}" r="${r}" fill="${h.text?col(h.cls):'#fff'}" stroke="${col(h.cls)}" stroke-width="1.8" opacity="${h.dqa?1:.55}"><title>${h.date} · ${h.cls||'class n/a'} · ${esc(h.area)}${h.cites.length?` · ${h.cites.length} posted citations`:''}${h.text?' · 483 text coded':''}</title></circle>`;
+  });
+  f.wl.forEach(d => { const xx=X(d); g += `<path d="M${xx} ${lane.wl-6} L${xx+6} ${lane.wl} L${xx} ${lane.wl+6} L${xx-6} ${lane.wl} Z" fill="var(--oai)"><title>Warning letter ${d}</title></path>`; });
+  f.recalls.forEach(r => { const xx=X(r.date); g += `<path d="M${xx} ${lane.rec-6} L${xx+6} ${lane.rec+5} L${xx-6} ${lane.rec+5} Z" fill="${recCol[r.cl]||'#8a909c'}" opacity=".85"><title>${r.cl} recall ${r.date}: ${esc(r.reason.slice(0,120))}</title></path>`; });
+  f.ir.forEach(d => g += `<line x1="${X(d)}" x2="${X(d)}" y1="${lane.ir-6}" y2="${lane.ir+6}" stroke="#6b7280" stroke-width="1.5"><title>Import refusal ${d}</title></line>`);
+  g += `</svg>`;
+  const sw = (svg) => `<svg width="16" height="14" viewBox="0 0 16 14">${svg}</svg>`;
+  const leg = `<div class="legend">
+    <span>${sw('<circle cx="8" cy="7" r="5" fill="var(--nai)"/>')} NAI</span>
+    <span>${sw('<circle cx="8" cy="7" r="5" fill="var(--vai)"/>')} VAI</span>
+    <span>${sw('<circle cx="8" cy="7" r="5" fill="var(--oai)"/>')} OAI</span>
+    <span>${sw('<circle cx="8" cy="7" r="5" fill="#fff" stroke="var(--vai)" stroke-width="1.8"/>')} hollow = no 483 text in our corpus</span>
+    <span>${sw('<circle cx="8" cy="7" r="3" fill="#fff" stroke="#8a909c" stroke-width="1.8" opacity=".6"/>')} small = not a drug-quality inspection</span>
+    <span>${sw('<path d="M8 1 L14 12 L2 12 Z" fill="var(--oai)"/>')} Class I recall</span>
+    <span>${sw('<path d="M8 1 L14 12 L2 12 Z" fill="var(--vai)"/>')} Class II</span>
+    <span>${sw('<path d="M8 1 L14 12 L2 12 Z" fill="#8a909c"/>')} Class III</span>
+    <span>dashed line = typical OAI severity · hover any mark for details</span></div>`;
+  return `<div class="card"><h3>Timeline</h3>${g}${leg}</div>`;
+}
+
+function historyCard(f){
+  const n = f.history.length;
+  if(!n) return `<div class="card"><h3>FDA inspection history</h3><p class="empty">No FDA inspection records under this FEI.</p></div>`;
+  return `<div class="card"><h3>FDA inspection history (${n})</h3>
+    <p class="sub">Every inspection in FDA's inspection dashboard export for this FEI (data through ${META.insp_end}), all program areas.
+      ${f.inspections.length} of them have 483 text we coded; the rest show only FDA's classification and any posted citations.</p>
+    <details ${n<=12?'open':''}><summary>Show all ${n} inspections</summary><table>
+      <tr><th>End date</th><th>Class</th><th>Program area</th><th>Posted citations</th><th>483 text coded</th></tr>
+      ${f.history.map(h=>`<tr><td>${h.date}</td><td>${clsBadge(h.cls)}</td><td>${esc(h.area)}</td>
+        <td>${h.cites.length ? `${h.cites.length}: <span class="sub">${esc(h.cites.slice(0,4).map(c=>c[1]).join('; '))}${h.cites.length>4?'; …':''}</span>` : '<span class="sub">none posted</span>'}</td>
+        <td>${h.text?'yes, see above':''}</td></tr>`).join('')}
+    </table></details></div>`;
+}
+
+function recallCard(f){
+  const n = f.recalls.length;
+  let h = `<div class="card"><h3>Drug recalls (${n})</h3><p class="sub">Recall events where FDA lists this FEI as the recalling firm, all drug products (FDA recall export, ${META.rec_end.slice(0,4)} and earlier).
+    Recalls are often filed under the labeler or US distributor's FEI rather than the plant, so a plant with none here may still have had its products recalled.</p>`;
+  if(!n) return h + `<p class="empty">None on file under this FEI.</p></div>`;
+  return h + `<details ${n<=8?'open':''}><summary>Show all ${n} recall events</summary><table>
+    <tr><th>Date</th><th>Class</th><th>Reason</th><th>Product (first listed)</th><th class="num">Products</th></tr>
+    ${f.recalls.map(r=>`<tr><td>${r.date}</td><td>${r.cl}</td><td>${esc(r.reason)}</td><td class="sub">${esc(r.product)}</td><td class="num">${r.n_prod}</td></tr>`).join('')}
+  </table></details></div>`;
+}
+
+function corpusView(){
+  const groups = ["NAI","VAI, other","VAI, OAI-level findings","OAI"];
+  const p = (a,b) => b ? `${a} <span class="sub">(${Math.round(100*a/b)}%)</span>` : '–';
+  const tbl = m => { const rows = META.summary.filter(r=>r.window===m);
+    return `<table><tr><th>483 classified as</th><th class="num">Inspections</th><th class="num">Facilities</th><th class="num">Re-inspected in window</th>
+      <th class="num">OAI later</th><th class="num">Warning letter</th><th class="num">Any drug recall</th><th class="num">Class I/II recall</th></tr>
+      ${groups.map(gname=>{const r=rows.find(x=>x.group===gname); return `<tr${gname.includes('OAI-level')?' style="background:#fdf3e6"':''}><td><b>${gname}</b></td><td class="num">${r.n}</td><td class="num">${r.fac}</td>
+        <td class="num">${p(r.next,r.n)}</td><td class="num">${p(r.oai,r.n)}</td><td class="num">${p(r.wl,r.n)}</td><td class="num">${p(r.rec,r.n)}</td><td class="num">${p(r.rec12,r.n)}</td></tr>`;}).join('')}</table>`; };
+  // the serious-finding VAIs that did have a bad outcome
+  const m = META.windows[0], hits = [];
+  FAC.forEach(f => f.inspections.forEach(i => { const n=i.next[String(m)];
+    if(i.cls==="VAI" && i.cm_share>=META.oai_median && (n.oai||n.wl||n.rec)) hits.push({f,i,n}); }));
+  hits.sort((a,b)=>a.i.date.localeCompare(b.i.date));
+  document.getElementById("main").innerHTML = `
+    <div class="card"><h2>After a VAI with serious findings: what happened next?</h2>
+      <p style="max-width:900px">FDA classed these inspections VAI ("some issues, no further regulatory action"), but the 483 text puts them at or above the typical OAI inspection
+        (${pct(META.oai_median)} or more of observations coded Critical or Major). If FDA's label understated the problem, these facilities should go on to
+        bad outcomes more often than other VAI facilities. The table counts what followed each 483, among inspections with the full window observed (events through ${META.follow_end}).</p>
+      ${META.windows.map(w=>`<div class="charthead" style="margin-top:14px">Within ${w} months</div>${tbl(w)}`).join('')}
+      <p class="note" style="margin-top:10px">OAI later: any drug-quality inspection classed OAI in the window. Warning letters cover only the letters collected for this project (2021 to 2025), so that column undercounts.
+        Recalls are matched on the recalling firm's FEI. Counts are inspections, and a facility can appear more than once.</p>
+    </div>
+    <div class="card"><h3>What this shows</h3><ul class="found">
+      <li><b>No sign that serious-finding VAIs go on to worse outcomes.</b> They are re-inspected, escalated and recalled no more often than other VAIs; for recalls the rate is, if anything, lower.</li>
+      <li><b>Escalation is rare in this corpus.</b> Only a handful of VAI inspections are followed by an OAI or warning letter in either group, far too few to tell groups apart. The planned escalation test needs FDA-wide 483 text (about 200 next-inspection OAIs after NAI/VAI since 2015) to answer this properly.</li>
+      <li><b>Recalls partly follow the firm's history rather than the inspection.</b> \${recNote()} Recall filing under labeler FEIs also blurs the link to a specific plant.</li>
+      <li>This matches our earlier recall check, which also found that VAI 483 text did not predict later recalls (left out of the paper). Everything here is descriptive and not part of the paper.</li>
+    </ul></div>
+    <div class="card"><h3>Serious-finding VAIs followed by an OAI, warning letter or recall within ${m} months (${hits.length})</h3>
+      <table><tr><th>Facility</th><th>483 date</th><th class="num">Critical/Major</th><th>What followed</th></tr>
+      ${hits.map(({f,i,n})=>`<tr><td><a href="#" data-fei="${f.fei}">${esc(f.name)}</a><div class="sub">${esc(f.country)}</div></td><td>${i.date}</td><td class="num">${pct(i.cm_share)}</td>
+        <td>${[n.oai?'OAI':'',n.wl?'warning letter':'',n.rec?plural(n.rec,'recall'):''].filter(Boolean).join(', ')}</td></tr>`).join('')}</table>
+    </div>`;
+  document.querySelectorAll("#main a[data-fei]").forEach(a => a.onclick = e => { e.preventDefault(); setTab(1); show(+a.dataset.fei); });
+}
+
+function recNote(){
+  const r = META.summary.filter(x=>x.window===META.windows[0] && x.group.startsWith("VAI"));
+  const a = r.reduce((s,x)=>s+x.rec,0), b = r.reduce((s,x)=>s+x.rec_after_and_before,0);
+  return `Of the ${a} VAI inspections followed by a recall within ${META.windows[0]} months, ${b} were at facilities that also had a recall in the ${META.windows[0]} months before the inspection.`;
+}
+
+function setTab(k){
+  document.getElementById("t1").classList.toggle("on", k===1);
+  document.getElementById("t2").classList.toggle("on", k===2);
+  document.getElementById("wrap").classList.toggle("corpus", k===2);
+  if(k===2) corpusView(); else if(cur) show(cur);
+}
+
 let cur = null;
 function show(fei){
+  if(document.getElementById("wrap").classList.contains("corpus")){ cur = fei; return setTab(1); }
   cur = fei; renderList();
   const f = FAC.find(x => x.fei===fei), c = f.counts;
   const sysTot = {}; f.inspections.forEach(i => i.systems.forEach(([k,v]) => sysTot[k]=(sysTot[k]||0)+v));
@@ -183,22 +336,26 @@ function show(fei){
     <div class="card"><h2>${esc(f.name)}</h2>
       <div class="sub">FEI ${f.fei} · ${esc(f.country)} · latest FDA inspection on file: ${esc(f.latest_class)}</div>
       <div class="kpis">
-        <div class="kpi"><div class="v">${f.inspections.length}</div><div class="l">483s with coded text</div></div>
-        <div class="kpi"><div class="v">${c.inspections}</div><div class="l">FDA inspections on file</div></div>
-        <div class="kpi"><div class="v">${c.oai}</div><div class="l">OAI classifications</div></div>
-        <div class="kpi"><div class="v">${c.warning_letters}</div><div class="l">Warning letters</div></div>
-        <div class="kpi"><div class="v">${c.recalls}</div><div class="l">Recalls</div></div>
+        <div class="kpi"><div class="v">${c.fda_insp}</div><div class="l">FDA inspections on file</div></div>
+        <div class="kpi"><div class="v">${c.dqa}</div><div class="l">of them drug quality</div></div>
+        <div class="kpi"><div class="v">${f.inspections.length}</div><div class="l">with 483 text coded</div></div>
+        <div class="kpi"><div class="v">${c.dqa_oai}</div><div class="l">OAI (drug quality)</div></div>
+        <div class="kpi"><div class="v">${c.warning_letters}</div><div class="l">Warning letters (2021–25)</div></div>
+        <div class="kpi"><div class="v">${c.recall_events}</div><div class="l">Drug recalls${c.recall_c1?` (${c.recall_c1} Class I)`:''}</div></div>
         <div class="kpi"><div class="v">${c.import_refusals}</div><div class="l">Import refusals</div></div>
       </div>
       <div class="chips" style="margin-top:12px">${Object.entries(sysTot).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc(k)}: ${v}</span>`).join("")}</div>
     </div>
-    <div class="card"><h3>What inspectors found</h3>
+    ${timeline(f)}
+    <div class="card"><h3>What inspectors found (${plural(f.inspections.length,'483')} with coded text)</h3>
       ${f.inspections.map(i => `<div class="insp">
         <div class="insp-head"><span class="date">${i.date}</span>${clsBadge(i.cls)}<span class="sub">${plural(i.n_obs,'observation')}</span></div>
-        ${foundList(i)}${pctLine(i)}${strip(i)}
+        ${foundList(i)}${pctLine(i)}${nextLine(i)}${strip(i)}
         <div class="chips">${i.systems.map(([k,v])=>`<span class="chip">${esc(k)} ${v}</span>`).join("")}</div>
         ${obsTable(i)}</div>`).join("")}
     </div>
+    ${historyCard(f)}
+    ${recallCard(f)}
     <div class="card">${products(f)}</div>
     <div class="card warn"><b>How to read this.</b> Codes come from a language model reading FDA Form 483 text; in held-out checks it matched a human annotator on 78–92% of the fields shown here, so individual codes can be wrong (open the observations to see the evidence it cited).
       Fields that matched less reliably (four-level severity, scope, root cause) are not shown. A 483 lists what inspectors observed, not FDA's final judgment.
@@ -209,6 +366,8 @@ function show(fei){
 
 document.getElementById("q").oninput = renderList;
 document.getElementById("sort").onchange = renderList;
+document.getElementById("t1").onclick = () => setTab(1);
+document.getElementById("t2").onclick = () => setTab(2);
 const start = [...FAC].sort((a,b)=>(vaiHigh(b)-vaiHigh(a))||b.inspections.length-a.inspections.length)[0];
 renderList(); show(start.fei);
 </script>
