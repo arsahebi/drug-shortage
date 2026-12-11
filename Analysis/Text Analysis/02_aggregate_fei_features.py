@@ -639,8 +639,16 @@ def main() -> None:
             "tagged), none for v1. Pass --model '' to force no tag."
         ),
     )
+    parser.add_argument(
+        "--tag", type=str, default="",
+        help="Corpus tag from 00_load_redica_obs.py run on a workbook (e.g. "
+             "'valisure43'). Reads step01_*_<tag>.csv and "
+             "step00_redica_inspections_<tag>.csv, writes step02_*_<tag>.csv. "
+             "Default '' keeps the original 98-FEI files.",
+    )
     args = parser.parse_args()
     version = args.prompt_version
+    tag = f"_{args.tag}" if args.tag else ""
     provider = args.provider
     model = args.model
     if model is None:
@@ -652,13 +660,18 @@ def main() -> None:
         out_base = OUT_REDICA_CSV if provider == "anthropic" else OUT_REDICA_CSV.with_name(
             OUT_REDICA_CSV.stem + "_openai" + OUT_REDICA_CSV.suffix)
         out_csv = _versioned(out_base, version, model)
+        insp_csv = REDICA_INSPECTIONS_CSV
+        if tag:
+            signals_csv = signals_csv.with_name(signals_csv.stem + tag + signals_csv.suffix)
+            out_csv = out_csv.with_name(out_csv.stem + tag + out_csv.suffix)
+            insp_csv = insp_csv.with_name(insp_csv.stem + tag + insp_csv.suffix)
         if not signals_csv.exists():
             sys.exit(f"\n[ERROR] Redica LLM signals not found:\n  {signals_csv}\n"
                      f"Run 01_extract_observation_signals.py --source redica --provider {provider} "
                      f"--prompt-version {version} first.\n")
         df = pd.read_csv(signals_csv)
         # keep only drug-quality inspections (step00_redica_inspections.csv keep flag)
-        insp = pd.read_csv(REDICA_INSPECTIONS_CSV)
+        insp = pd.read_csv(insp_csv)
         kept = set(zip(insp.loc[insp["keep"], "fei"],
                        pd.to_datetime(insp.loc[insp["keep"], "insp_date"])))
         before, before_insp = len(df), df[["fei", "insp_date"]].drop_duplicates().shape[0]
@@ -677,7 +690,8 @@ def main() -> None:
                   f"{sorted(set(pd.read_csv(signals_csv)['violation_category'].dropna().unique()) - PRODUCT_SYSTEMS)}")
             out_csv = out_csv.with_name(out_csv.stem + "_prodsys" + out_csv.suffix)
         default_model_desc = "claude-haiku" if provider == "anthropic" else "gpt-5-mini"
-        label = f"Redica pipeline ({provider}, {model or default_model_desc}, 98 FEIs, prompt {version})"
+        label = (f"Redica pipeline ({provider}, {model or default_model_desc}, "
+                 f"{df['fei'].nunique()} FEIs, prompt {version}{', ' + args.tag if tag else ''})")
         _run_aggregation(df, out_csv, label=label, version=version)
         return
 
