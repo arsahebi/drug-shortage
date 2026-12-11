@@ -1982,6 +1982,10 @@ if _RUNNING_AS_SCRIPT:
                              "--model claude-sonnet-5. Output files are automatically tagged "
                              "with the model when it differs from the default, so different "
                              "models' results never overwrite each other.")
+    parser.add_argument("--obs-csv",  type=str, default=None,
+                        help="Override the input observations CSV, e.g. "
+                             "step00_redica_483_observations_valisure43.csv from a newer "
+                             "Redica delivery (use with --source redica and --output).")
     parser.add_argument("--output",   type=str, default=None,
                         help="Override output CSV path (default: source-dependent).")
     parser.add_argument("--prompt-version", choices=["v1", "v2"], default="v1",
@@ -2004,7 +2008,9 @@ if _RUNNING_AS_SCRIPT:
         else:
             MODEL_NAME = args.model
     _output_override = Path(args.output) if args.output else None
+    _obs_override = Path(args.obs_csv) if args.obs_csv else None
 else:
+    _obs_override = None
     _output_override = None
 
 # ── Apply source-dependent paths ──────────────────────────────────────────
@@ -2048,6 +2054,8 @@ if SAMPLE:
 # --output overrides everything above
 if _output_override:
     SIGNALS_CSV = _output_override
+if _obs_override:
+    OBS_CSV = _obs_override
 
 
 # %%

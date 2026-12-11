@@ -54,6 +54,20 @@ QSL Area → violation_category mapping
   Materials (testing/samp) → LabControls         (keyword split on obs_summary)
   NaN / unlisted           → Other
 
+Single-workbook delivery (added 2026-12-11)
+  python 00_load_redica_obs.py "../../Data/07 - Redica/raw/Valisure43_Sites_AllTabs_RedicaDec26.xlsx"
+  reads the sheets "483 Observations + WL", "Site List" and "Red Flag Events"
+  from one workbook and writes step00_redica_483_observations_<tag>.csv and
+  step00_redica_inspections_<tag>.csv, where <tag> is the first part of the
+  workbook name (e.g. valisure43). The default step00 files, which the frozen
+  text paper reads, are not touched. Format differences handled:
+    * Site Redica Id holds the full Redica URL; the RSI id is extracted
+    * Document Type is "Form 483" / "Warning Letter" (was "483" / "warning_letter")
+    * no Observation/Deficiency Summary or Severity columns: redica_severity
+      and obs_summary are blank, and the Materials split uses the full text
+    * DI Labels is empty, so redica_di_flag is False throughout
+  Run with no argument, the script reads the Valisure14 files as before.
+
 Note: Redica severity uses 3 tiers (Critical / Major / Other).
   "Other" maps to our Moderate+Minor combined; the finer split requires
   LLM extraction (run 01_extract_observation_signals.py on obs_text).
@@ -77,6 +91,11 @@ EVENTS_XLSX     = DATA / "07 - Redica" / "Raw" / "Valisure14_Sites_Red_Flag_Even
 OUT_INSP_CSV    = HERE / "step00_redica_inspections.csv"
 SHEET_NAME      = "FDA-483s Obs + WL Deficiencies"
 OUT_CSV         = HERE / "step00_redica_483_observations.csv"
+
+# Sheet names in a single-workbook delivery (Redica's format since Dec 2026)
+WB_OBS_SHEET, WB_SITE_SHEET, WB_EVENTS_SHEET = "483 Observations + WL", "Site List", "Red Flag Events"
+# Set by main() for a workbook run; None = first sheet of EVENTS_XLSX
+EVENTS_SHEET: str | None = None
 
 QSL_TO_VC: dict[str, str] = {
     "Laboratory":               "LabControls",
@@ -123,6 +142,12 @@ def _extract_obs_num(val) -> str:
     return parts[-1] if len(parts) == 2 and parts[-1].isdigit() else str(val)
 
 
+def _site_id(col: pd.Series) -> pd.Series:
+    """'https://app.redica.com/.../sites/RSI100030419' -> 'RSI100030419';
+    plain ids pass through unchanged."""
+    return col.astype(str).str.extract(r"(RSI\d+)", expand=False).fillna(col.astype(str))
+
+
 def _grades(val) -> list[str]:
     """Column F of the red flag events file, e.g.
     '["483", "VAI: Drug Quality Assurance"]' -> ['VAI: Drug Quality Assurance']."""
@@ -144,7 +169,8 @@ def build_inspections(obs: pd.DataFrame) -> pd.DataFrame:
                .agg(has_human_drugs=("human_drugs", "any")))
 
     # Step 2. Inspection events from Redica's red flag file, column F grades.
-    ev = pd.read_excel(EVENTS_XLSX)
+    ev = pd.read_excel(EVENTS_XLSX, sheet_name=EVENTS_SHEET or 0)
+    ev["Site Redica Id"] = _site_id(ev["Site Redica Id"])
     ev = ev[ev["Event Type"] == "Inspection"].copy()
     ev["insp_date"] = pd.to_datetime(ev["Event Date"]).dt.normalize()
     ev["grades"] = ev["Risk Event Attribute Value"].apply(_grades)
@@ -183,15 +209,38 @@ def build_inspections(obs: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
+    global EVENTS_XLSX, EVENTS_SHEET, OUT_CSV, OUT_INSP_CSV
+    # argv[1] is only used when it is an existing .xlsx, so cell-by-cell runs still work
+    workbook = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     print("Loading Redica source files...")
-    raw   = pd.read_excel(REDICA_OBS_XLSX, sheet_name=SHEET_NAME)
-    sites = pd.read_excel(SITE_LIST_XLSX)
+    if workbook is not None and workbook.is_file() and workbook.suffix.lower() == ".xlsx":
+        workbook = workbook.resolve()
+        names = pd.ExcelFile(workbook).sheet_names
+        for want in (WB_OBS_SHEET, WB_SITE_SHEET, WB_EVENTS_SHEET):
+            if want not in names:
+                sys.exit(f"Sheet '{want}' not found in {workbook.name}; sheets are {names}")
+        raw   = pd.read_excel(workbook, sheet_name=WB_OBS_SHEET)
+        sites = pd.read_excel(workbook, sheet_name=WB_SITE_SHEET)
+        EVENTS_XLSX, EVENTS_SHEET = workbook, WB_EVENTS_SHEET
+        tag = workbook.stem.split("_")[0].lower()
+        OUT_CSV      = HERE / f"step00_redica_483_observations_{tag}.csv"
+        OUT_INSP_CSV = HERE / f"step00_redica_inspections_{tag}.csv"
+        print(f"  Workbook: {workbook.name}")
+    else:
+        raw   = pd.read_excel(REDICA_OBS_XLSX, sheet_name=SHEET_NAME)
+        sites = pd.read_excel(SITE_LIST_XLSX)
+    raw["Site Redica Id"] = _site_id(raw["Site Redica Id"])
+    sites["Site Redica Id"] = _site_id(sites["Site Redica Id"])
+    for col in ("Observation/Deficiency Summary", "Observation/Deficiency Severity"):
+        if col not in raw.columns:
+            print(f"  Note: no '{col}' column in this delivery; left blank")
+            raw[col] = pd.NA
 
     print(f"  Raw rows (all doc types): {len(raw)}")
     print(f"  Document types: {raw['Document Type'].value_counts().to_dict()}")
 
-    # ── filter to 483 only ──────────────────────────────────────────────────
-    obs = raw[raw["Document Type"] == "483"].copy()
+    # ── filter to 483 only ("483" in the Valisure14 files, "Form 483" since Dec 2026) ──
+    obs = raw[raw["Document Type"].isin(["483", "Form 483"])].copy()
     print(f"  483 observations kept: {len(obs)}")
 
     # ── join FEI crosswalk ──────────────────────────────────────────────────
@@ -223,7 +272,8 @@ def main() -> None:
     # ── QSL → violation_category ────────────────────────────────────────────
     obs["redica_vc"] = obs["QSL Area"].map(QSL_TO_VC)
     mat_mask = obs["QSL Area"] == "Materials"
-    obs.loc[mat_mask, "redica_vc"] = obs.loc[mat_mask, "Observation/Deficiency Summary"].apply(_map_materials_vc)
+    mat_text = obs["Observation/Deficiency Summary"].fillna(obs["Observation/Deficiency Text"])
+    obs.loc[mat_mask, "redica_vc"] = mat_text[mat_mask].apply(_map_materials_vc)
     obs["redica_vc"] = obs["redica_vc"].fillna("Other")
 
     # ── build output ────────────────────────────────────────────────────────
