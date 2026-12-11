@@ -16,19 +16,49 @@ REDICA_DETAILED = BASE_DIR / "Data/07 - Redica/raw/Valisure14_Sites_Red_Flag_Eve
 DATA_AVAILABILITY = BASE_DIR / "Data/07 - Redica/raw/Valisure14_Sites_Data_Availability.xlsx"
 SITE_LIST = BASE_DIR / "Data/07 - Redica/raw/Valisure14_Site_List.xlsx"
 
-# New Redica delivery: pass its folder instead of editing the three paths above,
+# New Redica delivery, two forms:
 #   python 20260505_redica_all_drugs_combined.py "../raw/<delivery folder>"
-# The folder must hold exactly one file matching each pattern below.
+#       folder holding exactly one file matching each pattern below
+#   python 20260505_redica_all_drugs_combined.py "../raw/Valisure43_Sites_AllTabs_RedicaDec26.xlsx"
+#       one workbook with every sheet (Redica's format since Dec 2026); the
+#       sheets are found by name, see WORKBOOK_SHEETS
 DELIVERY_PATTERNS = {
     "REDICA_DETAILED": "*Red_Flag_Events*.xlsx",
     "DATA_AVAILABILITY": "*Data_Availability*.xlsx",
     "SITE_LIST": "*Site_List*.xlsx",
 }
+WORKBOOK_SHEETS = {
+    "REDICA_DETAILED": "Red Flag Events",
+    "DATA_AVAILABILITY": "Data Availability",
+    "SITE_LIST": "Site List",
+}
+# Sheet to read for each input; None = first sheet of its own file
+SHEETS = {k: None for k in WORKBOOK_SHEETS}
 
-# argv[1] is only treated as a delivery folder when it is one, so running this
-# file cell by cell in VS Code (where argv holds kernel arguments) still works
-if len(sys.argv) > 1 and Path(sys.argv[1]).is_dir():
-    delivery = Path(sys.argv[1]).resolve()
+# Output Paths. The default output feeds the 14-drug analyses (Shortage
+# Prediction config, Text Analysis vai_signal_validation, Valisure
+# crosswalks), so a workbook delivery writes to its own file instead of
+# overwriting it: redica_<first part of the workbook name>_combined.csv,
+# e.g. redica_valisure43_combined.csv.
+OUT_DIR = BASE_DIR / "Data/07 - Redica/processed/redica_all_drugs_combined.csv"
+MISMATCH_DIR = BASE_DIR / "Data/07 - Redica/processed/redica_all_drugs_combined_mismatches_report.csv"
+
+# argv[1] is only used when it is an existing folder or .xlsx file, so running
+# this file cell by cell in VS Code (where argv holds kernel arguments) still works
+arg = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+if arg is not None and arg.is_file() and arg.suffix.lower() == ".xlsx":
+    workbook = arg.resolve()
+    names = pd.ExcelFile(workbook).sheet_names
+    for key, want in WORKBOOK_SHEETS.items():
+        if want not in names:
+            sys.exit(f"{key}: sheet '{want}' not found in {workbook.name}; sheets are {names}")
+        SHEETS[key] = want
+    REDICA_DETAILED = DATA_AVAILABILITY = SITE_LIST = workbook
+    tag = workbook.stem.split("_")[0].lower()
+    OUT_DIR = BASE_DIR / f"Data/07 - Redica/processed/redica_{tag}_combined.csv"
+    MISMATCH_DIR = BASE_DIR / f"Data/07 - Redica/processed/redica_{tag}_combined_mismatches_report.csv"
+elif arg is not None and arg.is_dir():
+    delivery = arg.resolve()
     found = {}
     for name, pattern in DELIVERY_PATTERNS.items():
         matches = sorted(p for p in delivery.glob(pattern) if not p.name.startswith("~$"))
@@ -41,18 +71,15 @@ if len(sys.argv) > 1 and Path(sys.argv[1]).is_dir():
     SITE_LIST = found["SITE_LIST"]
 
 print("Inputs:")
-for p in (REDICA_DETAILED, DATA_AVAILABILITY, SITE_LIST):
-    print(f"  {p.name}")
-
-# Output Paths
-OUT_DIR = BASE_DIR / "Data/07 - Redica/processed/redica_all_drugs_combined.csv"
-MISMATCH_DIR = BASE_DIR / "Data/07 - Redica/processed/redica_all_drugs_combined_mismatches_report.csv"
+for key, path in (("REDICA_DETAILED", REDICA_DETAILED), ("DATA_AVAILABILITY", DATA_AVAILABILITY), ("SITE_LIST", SITE_LIST)):
+    print(f"  {path.name}" + (f" [sheet: {SHEETS[key]}]" if SHEETS[key] else ""))
+print(f"Output: {OUT_DIR.name}")
 
 # =============================================================================
 # 2. DATA LOADING & PRE-PROCESSING
 # =============================================================================
 xls_red = pd.ExcelFile(REDICA_DETAILED)
-df = xls_red.parse(xls_red.sheet_names[0])
+df = xls_red.parse(SHEETS["REDICA_DETAILED"] or xls_red.sheet_names[0])
 
 def parse_cell(x):
     try:
@@ -158,13 +185,13 @@ final_df = pd.DataFrame(extracted_rows)
 # 4. MERGING METADATA & FEI
 # =============================================================================
 # Merge Site Totals
-df_avail = pd.read_excel(DATA_AVAILABILITY)
+df_avail = pd.read_excel(DATA_AVAILABILITY, sheet_name=SHEETS["DATA_AVAILABILITY"] or 0)
 cols_avail = ['Site Redica Id', 'Total Inspections', 'FDA Inspections', '483s Issued', 
               'Total Observations', 'Warning Letters Issued', 'Import Alerts Issued']
 final_combined = pd.merge(final_df, df_avail[cols_avail], on='Site Redica Id', how='left')
 
 # Merge FEI and Reorder
-df_site = pd.read_excel(SITE_LIST)
+df_site = pd.read_excel(SITE_LIST, sheet_name=SHEETS["SITE_LIST"] or 0)
 final_combined = pd.merge(final_combined, df_site[['Site Redica Id', 'FEI']], on='Site Redica Id', how='left')
 
 cols = final_combined.columns.tolist()
