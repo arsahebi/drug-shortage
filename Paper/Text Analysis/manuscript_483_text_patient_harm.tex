@@ -23,6 +23,9 @@
 % Keep this command for unresolved manuscript work.
 \newcommand{\todo}[1]{\hl{\textbf{[TODO: #1]}}}
 \newcommand{\note}[1]{{\color{blue}\textit{[Note: #1]}}}
+% December 14, 2026 additions from the expanded Redica corpus and Valisure
+% 42-drug testing, shown in red for review. Remove the color before submission.
+\newcommand{\added}[1]{{\color{red}#1}}
 
 
 \setcounter{secnumdepth}{2} % number sections (1, 2) and subsections (2.1, 2.2); paragraphs stay unnumbered
@@ -66,7 +69,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. We evaluated language-model coding of 1,067 observations from 246 inspections at 98 facilities. Held-out agreement was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. Factual flags transferred better across models than inferred causes. Among 160 classified drug-quality inspections, narrative measures varied within FDA classifications; 49 of 125 VAI inspections had a Critical-or-Major share at least as high as the OAI median. Narrative measures did not anticipate serious adverse-event reporting. In a post hoc analysis of 86 inspections, product-system text discriminated product-defect reporting increases (nested cross-validated AUC 0.67), compared with 0.49 for FDA classification. In a prespecified claims analysis, patients switching to products from facilities with more severe findings had more emergency visits than expected ($p=0.054$); FDA classification showed no association. These exploratory results require external validation.
+Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. We evaluated language-model coding of 1,067 observations from 246 inspections at 98 facilities. Held-out agreement was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. Factual flags transferred better across models than inferred causes. Among 160 classified drug-quality inspections, narrative measures varied within FDA classifications; 49 of 125 VAI inspections had a Critical-or-Major share at least as high as the OAI median. Narrative measures did not anticipate serious adverse-event reporting. In a post hoc analysis of 86 inspections, product-system text discriminated product-defect reporting increases (nested cross-validated AUC 0.67), compared with 0.49 for FDA classification. In a prespecified claims analysis, patients switching to products from facilities with more severe findings had more emergency visits than expected ($p=0.054$); FDA classification showed no association. These exploratory results require external validation. \added{An expanded corpus of 2,910 observations at 203 facilities, coded with the unchanged instrument, provided a first check. Fixed on the original inspections, the product-system model reached an AUC of 0.62 at 44 facilities that played no role in its development, compared with 0.48 for FDA classification, and the claims association became more precise ($p=0.033$). In independent laboratory testing of products of 42 drugs, FDA classification did not distinguish failing products, whereas products from VAI facilities with severe product-system findings failed more often than other VAI products of the same drug in an exploratory comparison.}
 \end{abstract}
 
 \section{Introduction}
@@ -202,6 +205,18 @@ Identifiers (FEIs); Methods describes corpus coverage and selection. All observa
 were included in the extraction evaluation; the samples for classification
 and outcome comparisons are introduced with those analyses.
 
+\added{After these analyses were completed, Redica delivered narratives for
+the facilities linked to the 43 molecules in Valisure's Department of
+Defense testing program. This \emph{expanded corpus} contains 2,910
+observations from 687 inspections at 203 facilities, dated 9 January 2015
+to 30 October 2026, and includes all 98 original facilities. It was coded
+with the same model, prompt and rules, without changes; one record with no
+observation text was removed. We use it in three ways: to repeat the
+descriptive comparisons, to test the product-defect model on facilities it
+never saw, and to link facilities to independent laboratory testing of
+their products. Each section reports the original corpus first and the
+expanded corpus after it.}
+
 \begin{figure}[!htbp]
 \captionsetup{font=small}
 \centering\includegraphics[width=\textwidth,height=.68\textheight,keepaspectratio]{figures/figure1_pipeline.pdf}
@@ -306,6 +321,11 @@ co-citations in yearly counts\cite{Pazhayattil2020}. These distributions
 describe Claude-coded inspection narratives, rather than independently
 verified manufacturing conditions. Supplementary
 Table~\suppref{supp-tab:descriptive} provides the complete field distributions.
+\added{The expanded corpus had a similar composition. Laboratory controls,
+facilities and equipment, and the quality system again accounted for most
+observations (28\%, 27\% and 23\%), 16\% of observations were coded
+Critical, and data-integrity findings were even more concentrated in
+laboratory controls (302 of 506, 59.7\%).}
 
 \begin{figure}[!htbp]
 \captionsetup{font=small}
@@ -341,6 +361,15 @@ profile or the extent of recorded data-integrity findings. The complete
 Information \suppsection{S10}. These are descriptions of narrative content, not an
 assessment of whether FDA assigned a classification correctly.
 
+\added{The pattern held in the expanded corpus, which contains 481
+classified inspections at 184 facilities (NAI, 24; VAI, 385; OAI, 72).
+The median OAI inspection had a higher Critical-or-Major share than in the
+original corpus (80\% vs 67\%), yet 89 of 385 VAI inspections (23\%) met
+or exceeded it. A total of 151 VAI inspections (39\%) contained at least
+one data-integrity finding. With three times as many classified
+inspections, VAI still spanned nearly the full range of recorded
+severity.}
+
 \begin{figure}[!htbp]
 \captionsetup{font=small}
 \centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure3_grade.pdf}
@@ -369,6 +398,11 @@ in turn or accounted for the number of observations per inspection.
 However, the evidence did not meet the 0.05 threshold after accounting
 for the eight focal data-integrity comparisons (Holm-adjusted $p=0.115$). Supplementary Information \suppsection{S9} reports
 all tested flags, outcomes, corrections and sensitivity analyses.
+\added{In the expanded corpus (239 eligible VAI inspections at 130
+facilities), the estimate was smaller: 2.6\% more serious reports per 10
+percentage points (95\% CI 0.1--5.1\%; uncorrected $p=0.040$;
+Holm-adjusted $p=0.32$). We therefore regard this association as
+suggestive at most.}
 
 The two comparisons therefore address different questions: Figure~\ref{fig:grade}
 shows differences in recorded findings within a classification, whereas
@@ -434,6 +468,27 @@ definitions overlap and eligible samples differ. We chose this reporting outcome
 earlier results. These exploratory AUCs need to be checked on new inspections
 using an outcome definition and text filter fixed in advance.
 
+\added{\paragraph{Evaluation on facilities not used in development.}
+The expanded corpus made a first version of this check possible. We fit
+the product-system SVM, with the same settings, on the 86 original
+inspections and applied it unchanged to 64 eligible inspections at 44
+facilities that were not in the original corpus; 29 of them were followed
+by increased product-defect reporting. None of the choices of outcome,
+text restriction, features or algorithm involved these facilities. The
+AUC was 0.621 (facility bootstrap 95\% interval 0.486--0.764), compared
+with 0.479 for FDA classification and 0.479 for the facility's
+product-defect report count in the year before the inspection. Repeating
+the full partition analysis on all 179 eligible expanded-corpus
+inspections at 97 facilities gave an SVM AUC of 0.625 (partition interval
+0.584--0.667), compared with 0.467 for FDA classification; the text
+exceeded the classification in every partition, and nested algorithm
+selection gave 0.601. On the same inspections, text from all observation
+systems gave 0.395, which again indicates that the improvement comes from
+restricting the text to product systems. The original AUC of 0.70 was
+therefore optimistic, as expected for choices made after examining
+results, but product-system text continued to outperform FDA
+classification at facilities that played no part in those choices.}
+
 \begin{figure}[!htbp]
 \captionsetup{font=small}
 \centering\includegraphics[width=\textwidth,height=.65\textheight,keepaspectratio]{figures/figure4_outcomes.pdf}
@@ -492,6 +547,76 @@ not reach conventional significance in this sample.
 Supplementary Information \suppsection{S6} retains earlier claims analyses based on
 stopping after a switch and the laboratory-quality analyses, which did not
 provide robust corroborating evidence.
+
+\added{With the expanded corpus, 81 inspections at 38 facilities met the
+switch requirement. The claims extract still covers only the original 14
+molecules, so the sample grew modestly. The Critical-or-Major estimate was
+unchanged in size and more precise: 0.77 percentage points more excess
+emergency visits per 10 percentage points (95\% CI 0.07--1.47; $p=0.033$;
+Holm-adjusted $p=0.066$). It was similar among NAI and VAI inspections
+(0.85, $p=0.085$, 57 inspections) and when drug-related diagnosis
+encounters were added (0.87, $p=0.036$). Data-integrity share (0.13,
+$p=0.73$) and OAI classification (0.96, $p=0.67$, 71 inspections) again
+showed no association.}
+
+\added{\subsection{Laboratory testing of the facilities' products}
+\label{sec:valisure}
+
+FAERS and claims both measure what happens after patients receive a
+product. Valisure, an independent laboratory, tested products of 42 drugs
+for the Department of Defense and scored each tested product from 0 to
+100, with deductions for failed tests: dissolution, dosage, carcinogens
+such as dimethylformamide (DMF) and DSN\todo{confirm the compound Valisure
+abbreviates as DSN}, toxic elements such as lead and arsenic, and talc. A total of 758 manufacturer--application
+products were scored, and 43\% scored below 100. We linked each product's
+NDCs to facilities through ProPublica Rx Inspector, kept products made at
+a single facility, and combined labels of the same facility and drug,
+because repackagers sell one facility's product under several names. We
+adopted this pooling after a first analysis at the product level showed
+that a few facilities with many repackaged labels dominated the
+comparisons; the product-level results pointed in the same direction but
+were weaker. This gave 254 facility--drug units at 121 facilities with a coded inspection
+before 2024. Test dates were not available, so each facility was
+represented by its last inspection before 1 January 2024. All comparisons
+were made within the same drug, because failure rates ranged from 0\% for
+some drugs to 100\% for others.
+
+FDA classification did not distinguish failing products: products from
+facilities whose last inspection was OAI were no more likely to fail than
+products of the same drug from NAI or VAI facilities ($-3.5$ percentage
+points, 95\% CI $-32$ to 25; $p=0.81$).
+
+We then asked whether VAI facilities whose findings resembled OAI
+findings made products that failed more often. Before outcomes were
+linked, we specified 18 definitions of such a facility, combining six
+product-related signals with three thresholds taken from the OAI
+inspections. In all 18, products from these facilities failed more often
+than products of the same drug from other VAI facilities. The largest
+difference used the product-system Critical-or-Major share: products from
+VAI facilities where at least half of the product-system findings were
+Critical or Major failed in 53\% of facility--drug units, compared with
+34\% (24.5 percentage points within drug, 95\% CI 4.1--45.0; $p=0.019$).
+After correction across the 18 definitions, no difference was
+statistically significant (Holm-adjusted $p\geq0.34$), and the
+definitions overlap substantially, so their agreement in direction is not
+independent confirmation. Adjusting for the facility's country did not
+change the estimates.
+
+Three comparisons matching a type of finding with the corresponding test
+showed no association: laboratory and data-integrity findings with
+dissolution or dosage failures, materials findings with toxic-element or
+talc failures, and chemical-contamination findings with carcinogen
+failures (Holm-adjusted $p=0.88$ for each). Most observations flagged for
+contamination in Form 483 narratives describe microbial, particulate or
+cleaning problems, whereas the laboratory tests measure chemical
+contaminants, and no product failed the endotoxin or sterility tests.
+Severity in product-related systems was therefore more informative than
+the subject of the finding.
+
+These laboratory results are exploratory. A single definition, a VAI
+inspection with at least half of its product-system findings coded
+Critical or Major, has been fixed for a confirmatory test against patient
+outcomes for molecules not included in any earlier analysis.}
 
 \section{Discussion}
 \label{sec:discussion}
@@ -559,6 +684,22 @@ with more severe findings had somewhat more emergency visits afterward,
 whereas OAI classification showed no difference. The relevant application
 is therefore investigating possible product problems associated with a
 facility, rather than estimating an individual patient's risk of harm.
+
+\added{The expanded corpus strengthened this picture in three ways. First,
+product-system text kept its advantage over FDA classification at
+facilities that had no role in choosing the outcome or the text
+restriction, although with a smaller margin than first estimated. Second,
+the claims association became more precise without changing in size.
+Third, laboratory testing provided an outcome that does not depend on who
+reports a problem. There, FDA classification did not separate failing
+products, while VAI facilities with severe product-system findings made
+products that failed more often than other VAI products of the same drug.
+Across reports, claims and laboratory tests, the severity of
+product-related findings tracked product problems more closely than the
+classification did. The effects are modest and the laboratory result is
+exploratory, but the three outcomes point in the same direction. They
+suggest that the VAI label can include facilities whose findings, and
+possibly whose products, resemble those of OAI facilities.}
 
 This application addresses a problem identified in pharmacovigilance
 research: manufacturing-quality information and reports about medicines
@@ -636,6 +777,17 @@ narrative actually became available and measure confirmed problems
 detected, time to action and unnecessary reviews. These tests would
 establish whether the additional information improves surveillance in
 practice.
+
+\added{The expanded corpus provided a first test on new facilities, but it
+is not a fully independent replication: its facilities were selected
+through the same testing program, the outcome definition was the one
+chosen earlier, and 64 inspections give a wide interval. The laboratory
+analysis has its own limits. Test dates were unavailable, so findings
+from inspections years before testing were paired with products tested
+in 2024 to 2026. Facility attribution relies on product labels, and the
+strongest of 18 definitions was identified after examining results. The
+test results describe the sampled products, not every batch a facility
+made.}
 
 % The advisor draft keeps only a short Methods outline.
 \ifdefined\buildCompleteManuscript
