@@ -14,11 +14,12 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 TEXT = ROOT/'Analysis/Text Analysis'
 EVAL = TEXT/'eval/results_and_notes'
 VAI = TEXT/'vai_signal_validation/outputs'
-OUT = HERE/'figures'
+OUT = ROOT/'Paper/Text Analysis/figures'  # PDFs used by the paper
+AUDIT = HERE/'figure_audit'  # PNG previews and count/metric audit files
 SOURCES: set[Path] = set()
 BLUE = '#24669a'
 ORANGE = '#b05c19'
@@ -38,7 +39,7 @@ def read(path: Path) -> pd.DataFrame:
 def save(fig, name):
     OUT.mkdir(exist_ok=True)
     fig.savefig(OUT/f'{name}.pdf',bbox_inches='tight',pad_inches=.15)
-    fig.savefig(OUT/f'{name}.png',dpi=180,bbox_inches='tight',pad_inches=.15)
+    fig.savefig(AUDIT/f'{name}.png',dpi=180,bbox_inches='tight',pad_inches=.15)
     plt.close(fig)
 
 
@@ -243,7 +244,7 @@ def agreement():
     derived['source_sha256']={str(path.relative_to(ROOT)):hashlib.sha256(path.read_bytes()).hexdigest()
                               for path in SEVERITY_SOURCES}
     OUT.mkdir(exist_ok=True)
-    (OUT/'figure2_agreement_derived_metrics.json').write_text(json.dumps(derived,indent=2)+'\n')
+    (AUDIT/'figure2_agreement_derived_metrics.json').write_text(json.dumps(derived,indent=2)+'\n')
     rows=sorted(AGREEMENT_ROWS,key=lambda r: float(cross.loc[r[1],'agreement']),reverse=True)
     fig,axes=plt.subplots(2,1,figsize=(7.2,7.9),sharey=True,gridspec_kw={'hspace':.52})
     for delta,d,label,color in [(-.14,held,'Claude vs annotator (n = 50)',BLUE),
@@ -339,7 +340,7 @@ def descriptive():
     save(fig, 'figure3_corpus_profile')
     audit['source'] = str(source.relative_to(ROOT))
     audit['sha256'] = hashlib.sha256(source.read_bytes()).hexdigest()
-    (OUT/'figure3_corpus_profile_counts.json').write_text(json.dumps(audit, indent=2)+'\n')
+    (AUDIT/'figure3_corpus_profile_counts.json').write_text(json.dumps(audit, indent=2)+'\n')
 
 
 def grade():
@@ -389,7 +390,7 @@ def grade():
     audit['inputs'] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
                        for path in [TEXT/'step00_redica_inspections.csv',
                                     TEXT/'step02_483_fei_text_features_timeseries_redica_claudesonnet5_v2.csv']}
-    (OUT/'figure4_grade_examples_counts.json').write_text(json.dumps(audit, indent=2)+'\n')
+    (AUDIT/'figure4_grade_examples_counts.json').write_text(json.dumps(audit, indent=2)+'\n')
 
     # Preserve the complete descriptive comparison outside the main narrative.
     d = read(VAI/'tables/within_grade_spread.csv')
@@ -442,7 +443,7 @@ def outcomes():
     ax.legend(loc='upper center',bbox_to_anchor=(.48,1.17),frameon=False,fontsize=8)
     fig.subplots_adjust(left=.42,right=.98,top=.84,bottom=.17)
     save(fig,'figure4_outcomes')
-    (OUT/'figure5_outcomes_display_metrics.json').write_text(json.dumps({
+    (AUDIT/'figure5_outcomes_display_metrics.json').write_text(json.dumps({
         'display_model':display_model,
         'selection':'Illustrative display chosen after inspecting the four-model comparison; not an independently selected winner.',
         'displayed':displayed},indent=2)+'\n')
@@ -466,8 +467,8 @@ if __name__=='__main__':
     if args.figure in ('all','outcomes'):
         outcomes()
     manifest={}
-    if args.figure!='all' and (OUT/'figure_source_manifest.json').exists():
-        manifest=json.loads((OUT/'figure_source_manifest.json').read_text())
+    if args.figure!='all' and (AUDIT/'figure_source_manifest.json').exists():
+        manifest=json.loads((AUDIT/'figure_source_manifest.json').read_text())
     manifest.update({str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(SOURCES)})
-    (OUT/'figure_source_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    (AUDIT/'figure_source_manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     print('Created', 'six figures' if args.figure=='all' else args.figure+' figure(s)', 'from',len(SOURCES),'unchanged source files.')

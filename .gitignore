@@ -102,7 +102,7 @@ Analysis/Text Analysis/vai_signal_validation/outputs/
 Analysis/Shortage Prediction/outputs/tables/injectable_feasibility/
 
 # Manuscript build intermediates
-Paper/Text Analysis/output/build/
+# (Paper/Text Analysis builds in a temp folder since 2026-12-15)
 __pycache__/
 .DS_Store
 *.pyc

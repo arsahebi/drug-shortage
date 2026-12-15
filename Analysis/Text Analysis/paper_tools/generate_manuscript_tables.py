@@ -1,7 +1,7 @@
 """Build manuscript tables from the checked result CSVs.
 
-Run from any directory: python3 'Paper/Text Analysis/generate_manuscript_tables.py'
-The output files are included by manuscript_483_text_patient_harm.tex.
+Run from any directory: python3 'Analysis/Text Analysis/paper_tools/generate_manuscript_tables.py'
+The output files are included by Paper/Text Analysis/main.tex and the complete supplement.
 """
 
 from __future__ import annotations
@@ -12,11 +12,11 @@ from pathlib import Path
 
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 TEXT = ROOT / "Analysis/Text Analysis"
 EVAL = TEXT / "eval/results_and_notes"
 VAI = TEXT / "vai_signal_validation/outputs"
-OUT = HERE / "generated_tables"
+OUT = ROOT / "Paper/Text Analysis/generated_tables"
 
 
 def rows(path: Path) -> list[dict[str, str]]:

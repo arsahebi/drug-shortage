@@ -30,8 +30,11 @@
 
 \setcounter{secnumdepth}{2} % number sections (1, 2) and subsections (2.1, 2.2); paragraphs stay unnumbered
 \newcommand{\sref}[1]{\ref{#1}}
+% The complete version (built locally, not on Overleaf) links to the complete supplement.
+\ifdefined\buildCompleteManuscript
 \usepackage{xr-hyper}
-\externaldocument[supp-]{output/build/supplementary_information}
+\externaldocument[supp-]{supplementary_complete}
+\fi
 
 \title{Beyond FDA Classifications: Measuring Drug Manufacturing Deficiencies With Large Language Models}
 % Author details are preserved; change to \showauthorstrue to display them.
@@ -791,9 +794,9 @@ made.}
 
 % The advisor draft keeps only a short Methods outline.
 \ifdefined\buildCompleteManuscript
-\input{methods/methods_complete.tex}
+\input{complete/methods_complete.tex}
 \else
-\input{methods/methods_advisor.tex}
+\input{methods/methods.tex}
 \fi
 
 \section*{Code availability}
@@ -828,7 +831,7 @@ the other unverified entries before submission.}
 \begingroup
 \raggedright
 \bibliographystyle{naturemag}
-\bibliography{output/build/references_npj}
+\bibliography{references}
 \endgroup
 
 

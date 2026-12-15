@@ -12,9 +12,10 @@ import json
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+ROOT = HERE.parents[2]
 SOURCE = ROOT / 'Analysis/Text Analysis/01_extract_observation_signals.py'
 OUT = HERE / 'measurement_specification'
+PAPER_TEX = ROOT / 'Paper/Text Analysis/complete/prompt_transcription.tex'
 
 
 def decode(node, values):
@@ -123,7 +124,7 @@ def main():
         for paragraph in text.split('\n\n'):
             rendered.append(r'\noindent ' + tex_text(' '.join(paragraph.split())) + r'\par\medskip')
     rendered.append(r'\endgroup')
-    (OUT / 'prompt_transcription.tex').write_text('\n\n'.join(rendered) + '\n')
+    PAPER_TEX.write_text('\n\n'.join(rendered) + '\n')
     artifacts = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                  for p in OUT.iterdir() if p.is_file() and p.name != 'manifest.json'}
     (OUT / 'manifest.json').write_text(json.dumps({
