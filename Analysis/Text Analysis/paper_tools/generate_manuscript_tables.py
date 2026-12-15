@@ -15,7 +15,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 TEXT = ROOT / "Analysis/Text Analysis"
 EVAL = TEXT / "eval/results_and_notes"
-VAI = TEXT / "vai_signal_validation/outputs"
+VAI = TEXT / "vai_signal_validation/outputs"  # original 98-facility corpus (analyses not rerun)
+# Expanded corpus (Redica Dec 2026 delivery, tag valisure43): the paper's main corpus since 15 Dec 2026.
+VAI_X = TEXT / "vai_signal_validation_valisure43/outputs"
+STEP00_X = TEXT / "step00_redica_inspections_valisure43.csv"
+STEP01_X = TEXT / "step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2_valisure43.csv"
 OUT = ROOT / "Paper/Text Analysis/generated_tables"
 
 
@@ -39,7 +43,7 @@ def write(name: str, source: str, body: str) -> None:
 
 
 def descriptive() -> None:
-    source = TEXT / "step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2.csv"
+    source = STEP01_X
     data = rows(source)
     n = len(data)
     groups = [
@@ -49,7 +53,7 @@ def descriptive() -> None:
         ("Root cause", "root_cause_type", ["Capital", "Mixed", "Cultural", "Unclear"]),
         ("Flags", None, ["patient_risk_flag_llm", "data_integrity_flag_llm", "contamination_flag_llm", "contamination_risk_flag_llm", "investigation_flag_llm", "repeat_flag_llm"]),
     ]
-    lines = [r"\begin{table}[ht]", r"\centering\small", r"\caption{Claude Sonnet 5 extraction frequencies in 1,067 Form 483 observations. Wilson 95\% intervals describe the observed corpus proportions, not extraction accuracy.}", r"\label{tab:descriptive}", r"\begin{tabular}{lrrl}\toprule", r"Field and label & Count & Share (\%) & 95\% CI (\%) \\\midrule"]
+    lines = [r"\begin{table}[ht]", r"\centering\small", r"\caption{Claude Sonnet 5 extraction frequencies in " + f"{n:,}" + r" Form 483 observations. Wilson 95\% intervals describe the observed corpus proportions, not extraction accuracy.}", r"\label{tab:descriptive}", r"\begin{tabular}{lrrl}\toprule", r"Field and label & Count & Share (\%) & 95\% CI (\%) \\\midrule"]
     for heading, field, labels in groups:
         lines.append(r"\multicolumn{4}{l}{\emph{" + heading + r"}} \\")
         for label in labels:
@@ -148,8 +152,8 @@ def keyword_human() -> None:
 
 def within_vai() -> None:
     """Append all main/sensitivity comparisons from the new dated analyses."""
-    directory = VAI/'20261020_within_vai'
-    burden_dir = VAI/'20261020_within_vai_burden'
+    directory = VAI_X/'20261020_within_vai'
+    burden_dir = VAI_X/'20261020_within_vai_burden'
     presence_source = directory/'association_results.csv'
     burden_source = burden_dir/'association_results.csv'
     presence, burden = rows(presence_source), rows(burden_source)
@@ -282,19 +286,19 @@ def longtable(name: str, source: str, caption: str, key: str, spec: str,
 
 
 def grade() -> None:
-    source = VAI / 'tables/within_grade_spread.csv'
+    source = VAI_X / 'tables/within_grade_spread.csv'
     data = [[label(r['feature']), num(r['mean_NAI']), num(r['mean_VAI']),
              num(r['mean_OAI']), f"{100*float(r['eta2_grade']):.2f}", prob(r['kruskal_p'])]
             for r in rows(source)]
     longtable('grade.tex', str(source.relative_to(ROOT)),
-              'Inspection signals by grade in 160 drug-quality inspections at 87 facilities. Means are inspection-level shares, counts or binary indicators, as labeled. Grade groups: NAI, $n=11$; VAI, $n=125$; OAI, $n=24$.',
+              'Inspection signals by grade in 481 drug-quality inspections at 184 facilities. Means are inspection-level shares, counts or binary indicators, as labeled. Grade groups: NAI, $n=24$; VAI, $n=385$; OAI, $n=72$.',
               'tab:grade', r'p{5.2cm}rrrrr',
               ['Signal', 'NAI', 'VAI', 'OAI', r'$\eta^2$ (\%)', '$p$'], data,
               r'$\eta^2$ is between-grade divided by total sum of squares. Kruskal--Wallis $p$ values are unadjusted descriptive comparisons, without facility clustering. Joint signals indicate co-occurrence within an inspection. The legacy variable named \texttt{joint\_contamination\_labcontrols} encodes laboratory/facilities-system co-occurrence, not confirmed contamination. No interval is supplied in the source.', floating=True)
 
 
 def exclusions() -> None:
-    source = TEXT / 'step00_redica_inspections.csv'
+    source = STEP00_X
     d = rows(source)
     counts = dict.fromkeys(['Pre-approval (generic/new drug evaluation)',
                             'Clinical-study or adverse-event-reporting audit', 'Devices',
@@ -314,7 +318,7 @@ def exclusions() -> None:
         else:
             key = list(counts)[4]
         counts[key] += 1
-    assert list(counts.values()) == [15, 7, 6, 4, 1]
+    assert sum(counts.values()) == sum(r['keep'].lower() != 'true' for r in d)
     kept = [r for r in d if r['keep'].lower() == 'true']
     data = [['Full extraction corpus',str(len(d))]] + [[esc(k),str(v)] for k,v in counts.items()]
     data += [['Excluded total',str(len(d)-len(kept))], ['Retained drug-quality inspections',str(len(kept))]]
@@ -322,7 +326,7 @@ def exclusions() -> None:
         data.append([g or 'No grade posted',str(sum(r['dqa_grade']==g for r in kept))])
     longtable('s1_exclusions.tex', str(source.relative_to(ROOT)),
               'Inspection selection and grade availability.', 'tab:s1', 'p{11cm}r', ['Selection step or grade','$n$'],data,
-              'Categories summarize the other-program labels. Seven rows have the generic drop reason of no human-drug tag: six have a device or blood/vaccine program and are counted there; one has no program label. Retained inspections include those with no grade posted. Classification uses the Drug Quality Assurance label from the Redica event file.')
+              'Categories summarize the other-program labels; inspections with a device or blood/vaccine program are counted there even when their drop reason is a missing human-drug tag. Retained inspections include those with no grade posted. Classification uses the Drug Quality Assurance label from the Redica event file.')
 
 
 def terms() -> None:
@@ -546,7 +550,7 @@ def round2() -> None:
               r'Four rules changed between rounds (data integrity, patient risk and the two contamination flags). Test--retest is a consistency reference, not an accuracy ceiling. There is one human annotator.',floating=True)
 
 def faers_benchmark() -> None:
-    directory = VAI/'20261021_faers_benchmark'
+    directory = VAI_X/'20261021_faers_benchmark'
     source = directory/'benchmark_summary.csv'
     focused = [r for r in rows(source) if r['task']=='defect_product']
     overview=[]
@@ -559,10 +563,10 @@ def faers_benchmark() -> None:
             values.append(interval(r,'auc_median','auc_p025','auc_p975'))
         overview.append([name]+values)
     longtable('faers_models_main.tex',str(source.relative_to(ROOT)),
-              'Product-defect reporting comparisons across four predictive models on the same 86 inspections at 53 facilities. LLM-derived inspection signals are computed from product-system observations.',
+              'Product-defect reporting comparisons across four predictive models on the same 179 inspections at 97 facilities. LLM-derived inspection signals are computed from product-system observations.',
               'tab:faers_models_main',r'p{4cm}p{4.6cm}p{4.6cm}',
               ['Predictive model','FDA classification','LLM-derived inspection signals'],overview,
-              r'Values are median AUCs with 2.5th--97.5th partition percentiles over the same 100 facility-grouped five-fold partitions. FDA classification uses the original NAI/VAI/OAI categories. Percentiles describe partition sensitivity, not sampling confidence intervals. Model settings were held fixed. SVM was chosen for the illustrative figure after this comparison; selecting the algorithm within each training set by nested cross-validation gives 0.668 (0.570, 0.733), with SVM selected in 68\% of outer folds. All four models remain reported. Complete outcomes, combined predictors and paired all-system comparisons are in Supplementary Information \suppsection{S11}.',floating=True)
+              r'Values are median AUCs with 2.5th--97.5th partition percentiles over the same 100 facility-grouped five-fold partitions. FDA classification uses the original NAI/VAI/OAI categories. Percentiles describe partition sensitivity, not sampling confidence intervals. Model settings were held fixed. SVM was chosen for the illustrative figure after this comparison; selecting the algorithm within each training set by nested cross-validation gives 0.601 (0.549, 0.648), with SVM selected in 70\% of outer folds. All four models remain reported. Complete outcomes, combined predictors and paired all-system comparisons are in Supplementary Information \suppsection{S11}.',floating=True)
     labels = {'serious_all': 'Serious reports', 'defect_all': 'Product-defect reports',
               'defect_product': 'Defects, product-system text', 'defect_all_paired': 'Defects, paired all-system text'}
     data=[]
@@ -586,7 +590,7 @@ def switch_design() -> None:
     names = {'cm10': 'Critical-or-Major share', 'di10': 'Data-integrity share', 'oai': 'OAI vs NAI/VAI'}
     events = {'er': 'ER visits', 'erdx': 'ER + drug-related', 'dx': 'Drug-related'}
     cohorts = {'all': 'All', 'NAI/VAI': 'NAI/VAI', 'known grade': 'Known class.'}
-    source = VAI / '20261209_switch_outcome/results.csv'
+    source = VAI_X / '20261209_switch_outcome/results.csv'
     data = []
     for ev in ('er', 'erdx', 'dx'):
         for r in rows(source):
@@ -600,7 +604,7 @@ def switch_design() -> None:
               'tab:s6switch', r'p{2.7cm}p{1.6cm}p{3.4cm}rp{3.0cm}rr',
               ['Events', 'Cohort', 'Signal', 'n/sites', r'Points (95\% CI)', '$p$', 'Holm $p$'], data,
               r'Excess is $100\{(O+0.5)/(E+0.5)-1\}$, the percentage more events than expected from other manufacturers of the same product in the same quarter, in the four quarters after the inspection. Estimates are per 10 percentage points of the signal, or OAI versus NAI or VAI, from ordinary least squares adjusted for the pre-inspection excess and centered inspection year, with facility-clustered standard errors. The ER-visit rows for all inspections are the prespecified primary analysis; Holm correction covers the two text signals within each events-by-inspections group. Drug-related encounters were added after the primary result was seen.')
-    source = VAI / '20261210_switch_raw_rates/results.csv'
+    source = VAI_X / '20261210_switch_raw_rates/results.csv'
     data = [[events[r['outcome']], cohorts[r['cohort']], names[r['predictor']], r['n'] + '/' + r['plants'],
              f"{float(r['rho_post']):.2f} ({prob(r['p_rho_post'])})",
              interval(r, 'RR', 'lo', 'hi', 3), prob(r['p']), f"{float(r['RR_nb']):.3f} ({prob(r['p_nb'])})"]

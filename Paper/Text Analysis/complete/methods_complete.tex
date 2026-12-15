@@ -4,18 +4,23 @@
 \subsection{Sources and observation extraction}
 
 Redica Systems supplied licensed, digitized Form 483 narratives and
-inspection classifications for 98 facilities in a corpus covering 14 active
-pharmaceutical ingredients. Coverage was determined by available licensed
-text, rather than population-based sampling. The source facility list was
+inspection classifications for \added{203 facilities associated with the 43
+molecules in Valisure's Department of Defense testing program. The
+narratives arrived in two deliveries: the first covered 98 facilities
+making 14 active pharmaceutical ingredients (1,067 observations) and was
+used to develop the instrument and choose the outcome comparisons; the
+second added 105 facilities and was coded without changes.} Coverage was
+determined by available licensed text, rather than population-based
+sampling. The source facility list was
 identified through NDC--FEI links for laboratory-tested products; the FAERS
 analysis includes all eligible single-facility applications at these facilities,
 regardless of ingredient. Supplementary Figure~\suppref{supp-fig:linkage} documents
 the identifiers and additional outcome linkages.
 
-Rx Inspector provided unambiguous facility-country metadata for 91 of the
-98 facilities, spanning 12 countries: 44 facilities were in India, 31 in
-the United States, seven in China and nine in other countries. Country
-metadata were unavailable from this source for seven facilities. These
+Rx Inspector provided unambiguous facility-country metadata for \added{189 of the
+203 facilities, spanning 17 countries: 84 facilities were in India, 65 in
+the United States, 13 in China and 27 in other countries. Country
+metadata were unavailable from this source for 14 facilities.} These
 counts describe facility location, not the country of an adverse-event
 reporter.
 
@@ -41,13 +46,14 @@ program (devices, bioresearch monitoring, pre-approval evaluation, blood
 products, animal drugs) or whose 483 carried no human-drug tag were
 excluded from the grade and outcome analyses, following the rule used in
 earlier work on this facility set. Inspections with no grade posted were
-kept as unknown grade. Extraction and validation used all 1,067
-observations; the grade and outcome analyses used the 985 observations of
-the 213 retained inspections at 93 facilities. Of these inspections, 125
-were VAI, 24 OAI and 11 NAI; 53 had no posted grade. The 33 exclusions
-comprised pre-approval visits (15), clinical-study or adverse-event-reporting
-audits (7), device inspections (6), blood, vaccine or animal-drug inspections
-(4), and an inspection with no human-drug tag (1). Supplementary Information
+kept as unknown grade. \added{Extraction used all 2,910 observations and
+validation used observations from the first delivery; the grade and
+outcome analyses used the 2,661 observations of the 604 retained
+inspections at 200 facilities. Of these inspections, 385 were VAI, 72 OAI
+and 24 NAI; 123 had no posted grade. The 83 exclusions comprised
+pre-approval visits (44), clinical-study or adverse-event-reporting audits
+(12), device inspections (11), blood, vaccine or animal-drug inspections
+(12), and inspections with no human-drug tag and no other program (4).} Supplementary Information
 \suppsection{S1} gives the selection counts.
 
 \subsection{Feature rationale and prompt development}
@@ -174,7 +180,7 @@ comparison uses the same 1,067 observations matched across provider outputs
 by FEI, inspection date and observation number. The keyword baseline applies fixed lexical
 patterns directly to the Redica observation text and compares its flags
 with Claude's flags on the same 1,067 observations; neither is treated as
-a reference standard in this full-corpus comparison. In a post hoc
+a reference standard in this first-delivery comparison. In a post hoc
 human-reference comparison, the same fixed patterns and retained model
 outputs are evaluated on the 50 new round-2 observations, excluding the
 20 repeats. Five binary concepts have lexical counterparts: repeat
@@ -308,15 +314,15 @@ count summed over quarters $+1$ to $+4$ exceeds the sum over quarters
 $-4$ to $-1$. A quarter with no record is a true zero. An inspection is
 kept only if its facility holds a single-site ANDA, the full window lies
 within the FAERS extract (2015Q1--2026Q1), and at least one report falls in
-the baseline (quarters $-4$ to $0$). For serious reports, 198 of the 213
-inspections are at linked facilities, 178 have the full window, and 163
-have a baseline report. In the product-by-product variant, each ANDA with a
+the baseline (quarters $-4$ to $0$). For serious reports, \added{558 of the 604
+inspections are at linked facilities, 418 have the full window, and 359
+have a baseline report.} In the product-by-product variant, each ANDA with a
 baseline report counts as rising or not, and the inspection is scored as a
 rise if more than half of them rose.
 
 \subsection{Statistics and reproducibility}
 
-The grade comparison uses the 160 inspections with a known grade.
+The grade comparison uses the \added{481} inspections with a known grade.
 For each of the 17 measures, we compare the total squared differences
 from the overall mean with the residual squared differences from each
 inspection's classification-specific mean:
@@ -399,7 +405,7 @@ partition sensitivity, not sampling uncertainty; paired partition wins
 are not significance tests. All five folds are estimable in each main
 comparison. The product-system analysis retains only Production,
 Laboratory Controls, Materials, and Packaging and Labeling observations
-before aggregation. A paired comparison on the same 86 classified
+before aggregation. A paired comparison on the same \added{179} classified
 inspections isolates this restriction from changes in sample composition.
 Earlier binary-OAI and unknown-grade comparisons remain documented as
 historical sensitivity analyses in Supplementary Information \suppsection{S3} and \suppsection{S5}.

@@ -3,7 +3,7 @@
 \newcommand{\methodplaceholder}[1]{\par{\small\color{gray}\textbf{[Placeholder:} #1\textbf{]}}\par}
 \paragraph{Data and study units.}
 We analyzed Redica-provided FDA Form 483 observations, grouped by facility
-and inspection date. FDA classifications describe the inspection outcome.
+and inspection date\added{, delivered in two parts}. FDA classifications describe the inspection outcome.
 FAERS adverse-event and product-problem reports were linked to facilities
 through application numbers using ProPublica Rx Inspector\cite{ProPublica2025RxInspector}.
 \methodplaceholder{Source versions, coverage and access terms.}
@@ -31,19 +31,19 @@ under a plan recorded before text features were joined.
 \methodplaceholder{Statistical models, grouped evaluation and multiple comparisons.}
 \methodplaceholder{Sensitivity analyses and additional outcome sources.}
 
-\added{\paragraph{Expanded corpus and laboratory outcome.}
-The expanded Redica corpus was coded with the unchanged instrument and
-model. All outcome analyses were rerun on it with the original
-definitions and settings. For the evaluation on new facilities, the
-product-system SVM was fit on the original inspections and applied
-without refitting to inspections at facilities absent from the original
-corpus, with a facility bootstrap for uncertainty. Valisure scores were
-linked to facilities through ProPublica NDC records, restricted to
-products made at a single facility and pooled across repackager labels by
-facility and drug. Laboratory comparisons used linear probability models
-with drug fixed effects and standard errors clustered by facility, with
-Holm correction within each prespecified family. The analysis plans were
-recorded before outcomes were linked.}
+\added{\paragraph{Corpus deliveries and laboratory outcome.}
+The second Redica delivery was coded with the unchanged instrument and
+model. Outcome analyses use the combined corpus, with definitions and
+settings fixed on the first delivery. For the evaluation on new
+facilities, the product-system SVM was fit on the first-delivery
+inspections and applied without refitting to inspections at facilities
+added in the second delivery, with a facility bootstrap for uncertainty.
+Valisure scores were linked to facilities through ProPublica NDC records,
+restricted to products made at a single facility and pooled across
+repackager labels by facility and drug. Laboratory comparisons used linear
+probability models with drug fixed effects and standard errors clustered
+by facility, with Holm correction within each prespecified family. The
+analysis plans were recorded before outcomes were linked.}
 
 \paragraph{Ethics and reproducibility.}
 \leavevmode\par

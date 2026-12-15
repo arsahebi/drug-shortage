@@ -5,7 +5,7 @@ import pandas as pd
 
 
 HERE = Path(__file__).resolve().parent
-TEXT = HERE.parents[1]
+TEXT = HERE.parent  # Analysis/Text Analysis
 SEVERITY_SOURCES = (
     TEXT / 'step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2.csv',
     TEXT / 'step01_redica_483_obs_llm_signals_openai_v2.csv',

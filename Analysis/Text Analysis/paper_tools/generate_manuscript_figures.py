@@ -17,7 +17,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 TEXT = ROOT/'Analysis/Text Analysis'
 EVAL = TEXT/'eval/results_and_notes'
-VAI = TEXT/'vai_signal_validation/outputs'
+# Expanded corpus (Redica Dec 2026 delivery, tag valisure43) is the paper's corpus since 15 Dec 2026.
+# The agreement figure keeps the original 1,067-observation validation files.
+VAI = TEXT/'vai_signal_validation_valisure43/outputs'
+STEP00 = TEXT/'step00_redica_inspections_valisure43.csv'
+STEP00_OBS = TEXT/'step00_redica_483_observations_valisure43.csv'
+STEP01 = TEXT/'step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2_valisure43.csv'
+STEP02 = TEXT/'step02_483_fei_text_features_timeseries_redica_claudesonnet5_v2_valisure43.csv'
 OUT = ROOT/'Paper/Text Analysis/figures'  # PDFs used by the paper
 AUDIT = HERE/'figure_audit'  # PNG previews and count/metric audit files
 SOURCES: set[Path] = set()
@@ -86,10 +92,10 @@ def connector(ax, start, end, label=None, *, dashed=False, label_y=None):
 
 def pipeline():
     """Measurement architecture with a source-verified example and estimand."""
-    ins=read(TEXT/'step00_redica_inspections.csv')
-    obs=read(TEXT/'step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2.csv')
+    ins=read(STEP00)
+    obs=read(STEP01)
     kept=ins[ins.keep]
-    assert (len(obs),len(ins),ins.fei.nunique(),len(kept),kept.fei.nunique())==(1067,246,98,213,93)
+    assert (len(obs),len(ins),ins.fei.nunique(),len(kept),kept.fei.nunique())==(2910,687,203,604,200)
     example=obs[(obs.fei==3005208599)&(obs.insp_date=='2024-01-18')&(obs.obs_num.astype(str)=='6')].iloc[0]
     header='Employees engaged in the manufacture and processing of a drug product lack the training required to perform their assigned functions.'
     detail='This is a repeat observation from the last FDA inspection conducted October 9-11 and 15-18, 2019.'
@@ -147,7 +153,7 @@ def linkage():
     # Source headers establish the actual identifiers used in the two core joins.
     for path, required in [
         (ROOT/'Data/19 - ProPublica/raw/ndc_fei.csv', {'ndc','anda','fei'}),
-        (TEXT/'step00_redica_483_observations.csv', {'fei','insp_date','obs_num'}),
+        (STEP00_OBS, {'fei','insp_date','obs_num'}),
         (ROOT/'Data/15 - FDA - Adverse Event/processed/faers_all_drugs_anda_linked_2015Q1_2026Q1.csv',
          {'caseid','appl_no','period'})]:
         SOURCES.add(path)
@@ -273,9 +279,9 @@ def agreement():
 
 def descriptive():
     """Corpus composition and within-system data-integrity rates; no inference."""
-    source = TEXT/'step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2.csv'
+    source = STEP01
     d = read(source)
-    assert len(d) == 1067
+    assert len(d) == 2910
     categories = [
         ('FacilitiesEquipmentSystem', 'Facilities and\nequipment'),
         ('LaboratoryControlsSystem', 'Laboratory controls'),
@@ -304,7 +310,7 @@ def descriptive():
     assert sum(system_n) == sum(severity_n) == len(d)
     di_n = [int((d.violation_category.eq(key) & normalized['data_integrity_flag_llm']).sum())
             for key, _ in categories]
-    assert sum(di_n) == 208
+    assert sum(di_n) == 506
     panels = [
         ([label for _, label in categories], system_n, [len(d)]*7,
          'a   Manufacturing system', BLUE, False),
@@ -345,13 +351,14 @@ def descriptive():
 
 def grade():
     """Two comparable examples in the main paper; full variance analysis in SI."""
-    ins = read(TEXT/'step00_redica_inspections.csv')
-    features = read(TEXT/'step02_483_fei_text_features_timeseries_redica_claudesonnet5_v2.csv')
+    ins = read(STEP00)
+    features = read(STEP02)
     merged = ins[ins.keep & ins.dqa_grade.isin(['NAI', 'VAI', 'OAI'])].merge(
         features, left_on=['fei', 'insp_date'], right_on=['fei', 'snapshot_date'], validate='one_to_one')
-    assert len(merged) == 160 and merged.fei.nunique() == 87
+    assert len(merged) == 481 and merged.fei.nunique() == 184
     grades = ['NAI', 'VAI', 'OAI']
-    assert [int(merged.dqa_grade.eq(g).sum()) for g in grades] == [11, 125, 24]
+    grade_n = [int(merged.dqa_grade.eq(g).sum()) for g in grades]
+    assert grade_n == [24, 385, 72]
     specs = [
         ('severity_critmajor_share', 'a   Critical-or-Major share',
          'Observations coded\nCritical or Major (%)'),
@@ -369,7 +376,7 @@ def grade():
         for i, values in enumerate(groups):
             ax.scatter(i+rng.uniform(-.17, .17, len(values)), values, s=17, alpha=.62,
                        color=[GRAY, BLUE, ORANGE][i], edgecolors='none', zorder=3)
-        ax.set(xticks=range(3), xticklabels=['NAI\nn = 11', 'VAI\nn = 125', 'OAI\nn = 24'],
+        ax.set(xticks=range(3), xticklabels=[f'{g}\nn = {n}' for g, n in zip(grades, grade_n)],
                ylim=(-4, 105), yticks=[0, 25, 50, 75, 100], ylabel=ylabel)
         ax.grid(axis='y', alpha=.13); ax.set_axisbelow(True)
         panel(ax, title)
@@ -379,17 +386,16 @@ def grade():
                           for grade, values in zip(grades, groups)}
         if feature == 'severity_critmajor_share':
             median = np.median(groups[2])
-            assert int((groups[1] >= median).sum()) == 49
+            assert int((groups[1] >= median).sum()) == 89
             ax.axhline(median, color=ORANGE, lw=1, ls='--', label='OAI median')
             ax.legend(loc='lower right', frameon=False, fontsize=8)
-            audit[feature]['vai_at_or_above_oai_median'] = 49
+            audit[feature]['vai_at_or_above_oai_median'] = 89
         else:
-            assert int((groups[1] > 0).sum()) == 61
+            assert int((groups[1] > 0).sum()) == 151
     fig.subplots_adjust(left=.17, right=.98, top=.94, bottom=.08)
     save(fig, 'figure3_grade')
     audit['inputs'] = {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
-                       for path in [TEXT/'step00_redica_inspections.csv',
-                                    TEXT/'step02_483_fei_text_features_timeseries_redica_claudesonnet5_v2.csv']}
+                       for path in [STEP00, STEP02]}
     (AUDIT/'figure4_grade_examples_counts.json').write_text(json.dumps(audit, indent=2)+'\n')
 
     # Preserve the complete descriptive comparison outside the main narrative.
@@ -410,7 +416,7 @@ def grade():
     ax.set(yticks=y, yticklabels=[labels[x] for x in d.feature], ylim=(len(d)-.4, -.7),
            xlim=(0, 10), xlabel='Between-grade share of total variation (%)')
     ax.axvline(np.median(vals), color=ORANGE, lw=1, ls='--')
-    ax.text(np.median(vals)+.12, 15.5, 'Median 4.2%', fontsize=8, color=ORANGE)
+    ax.text(np.median(vals)+.12, 15.5, f'Median {np.median(vals):.1f}%', fontsize=8, color=ORANGE)
     ax.grid(axis='x', alpha=.15); ax.set_axisbelow(True)
     fig.subplots_adjust(left=.43, right=.98, bottom=.11, top=.98)
     save(fig, 'supplementary_grade_variance')

@@ -27,6 +27,8 @@
 
 \setcounter{secnumdepth}{0}
 \newcommand{\sref}[1]{\ref{#1}}
+% December 2026 switch to the full corpus, shown in red for review.
+\providecommand{\added}[1]{{\color{red}#1}}
 \usepackage{xr-hyper}
 % Main captions retain the real targets behind advisor placeholder macros.
 \providecommand{\suppsection}[1]{#1}
@@ -134,6 +136,10 @@ Claims and laboratory cohorts retain their own product scopes. Linkage totals
 and outcome-specific estimation samples differ; a product cell is not a
 separate patient or an independently tested manufacturing lot.
 \paragraph{Claims associations and sensitivity analyses}
+\added{The product-cell claims analyses and the 14-drug laboratory analyses
+in this section use the first delivery only (98 facilities) and were not
+rerun on the full corpus; the switch-design tables use the full corpus.}
+
 The claims unit is a company-specific exact product, defined by ingredient,
 route, form and strength. Higher abandonment ranks indicate more stopping
 after a manufacturer switch.
@@ -164,9 +170,11 @@ Supplementary Table~\ref{tab:s6switch} gives every estimate from the
 prespecified switch-design analysis summarized in the main text, on the
 excess-visit scale. Supplementary Table~\ref{tab:s6switchraw} repeats the
 comparison with raw visit rates and no comparison to other manufacturers.
-In that version only data-integrity share among NAI and VAI inspections
-reached $p<0.05$ for emergency visits, and only under Poisson weighting;
-the negative binomial estimate and the rank correlation were weaker. The
+\added{In that version, both signals reached $p<0.05$ for emergency visits
+among NAI and VAI inspections under Poisson weighting; under the negative
+binomial fit only the data-integrity estimate remained below 0.05 (rate
+ratio 1.017, $p=0.022$), and no estimate across all inspections reached
+$p<0.05$.} The
 raw rates mostly track a facility's product mix, which is why the main
 analysis compares each facility with other manufacturers of the same
 product.
@@ -272,15 +280,16 @@ presence; the other five flags were evaluated in parallel. Burden was
 examined after the presence results and was expressed per 10-percentage-point increase in the fraction of observations carrying a flag. No
 outcome-based cutpoints or natural clusters were estimated.
 
-Of 125 VAI inspections, 114 were at facilities holding a single-site ANDA
-in the complete linkage. There were 110 with complete four-quarter
-pre/post FAERS windows, of which 100 at 67 facilities had a serious-report
-baseline and 76 at 52 facilities had a product-defect baseline. The CCAE
-claims cohort retained 33 inspections at 26 facilities with at least
-300 switches on each side and nonmissing outcomes. Its confirmed-contamination and explicit-repeat contrasts had only three and four
-flag-positive inspections, respectively, and were not fitted. MDCR
-retained 16 inspections at 15 facilities, below the recorded minimum of
-20 inspections for adjusted comparisons.
+\added{Of 385 VAI inspections, 352 were at facilities holding a single-site
+ANDA in the complete linkage. There were 272 with complete four-quarter
+pre/post FAERS windows, of which 239 at 130 facilities had a
+serious-report baseline and 169 at 96 facilities had a product-defect
+baseline. The CCAE claims cohort retained 48 inspections at 31 facilities
+with at least 300 switches on each side and nonmissing outcomes. Its
+confirmed-contamination contrast had only three flag-positive inspections
+and was not fitted. MDCR retained 23 inspections at 17 facilities, above
+the recorded minimum of 20 inspections for adjusted comparisons; its
+models form a separate correction family.}
 
 Models adjusted for the corresponding baseline outcome and inspection
 year. FAERS count ratios are conditional reporting associations, without
@@ -301,46 +310,47 @@ one inspection per facility.
 \input{generated_tables/s9_vai_length.tex}
 
 \paragraph{Influence and interpretation.}
-For data-integrity burden, omitting each facility in turn retained a
-positive serious-report coefficient in all 67 omissions (log coefficient
-per 10 points, 0.0259--0.0375), and a positive product-defect coefficient
-in all 52 omissions (0.0412--0.0915). The binary-presence count models
+\added{For data-integrity burden, omitting each facility in turn retained a
+positive serious-report coefficient in all 130 omissions (log coefficient
+per 10 points, 0.0152--0.0284), and a positive product-defect coefficient
+in all 96 omissions (0.0352--0.0785). The binary-presence count models
 also retained positive signs in all omissions for these two outcomes.
-The data-integrity presence models had Pearson dispersions of 169.2
-for serious reports and 10.8 for product-defect reports; uncertainty was
+The data-integrity presence models had Pearson dispersions of 186.4
+for serious reports and 13.7 for product-defect reports; uncertainty was
 therefore based on facility-clustered covariance rather than the Poisson
-model variance. All four focal coefficients and clustered covariances
-were independently reproduced using unscaled design matrices.
+model variance.}
 
-The nominal burden association for serious reports does not survive
-the specified multiple-comparison corrections. Investigation presence
-is nominally associated with product-defect counts only in the
-first-inspection sensitivity, with Holm $p=0.300$ over its 24 tests;
-its burden association is near zero. These are exploratory associations
-on the same linked corpus, not independent validation or proof of
-worse patient outcomes among a distinct VAI subgroup.
+\added{The nominal burden association for serious reports does not survive
+the specified multiple-comparison corrections, and it weakens when the
+number of observations is added to the model. Two other contrasts were
+nominal only: confirmed-contamination burden had a negative association
+with product-defect counts ($p=0.030$; Holm $p=0.72$ over 24 tests), and
+confirmed-contamination presence had a negative association in the
+first-inspection sensitivity (Holm $p=0.17$). These are exploratory
+associations on the same linked corpus, not independent validation or
+proof of worse patient outcomes among a distinct VAI subgroup.}
 
 \clearpage
 \section*{S10 Complete comparison of inspection signals by FDA classification}
 The main paper illustrates Critical-or-Major and data-integrity shares
 using the same inspection-level display. Here we retain the complete
-comparison of the 17 signals in 160 classified drug-quality inspections
-at 87 facilities (NAI, 11; VAI, 125; OAI, 24).
+comparison of the 17 signals in \added{481 classified drug-quality inspections
+at 184 facilities (NAI, 24; VAI, 385; OAI, 72).}
 
 For each signal, $\eta^2$ is the between-classification sum of squares
 divided by the total sum of squares, as defined in Methods. It compares
 the separation of the three classification-specific means with the
 variation across all inspections. Its median across the 17 signals was
-4.2\%, and its maximum was 8.7\% for findings spanning three or more
-systems. These are descriptive variance shares, not estimates of how
+\added{4.9\%, and its maximum was 10.0\% for the number of laboratory-controls
+observations.} These are descriptive variance shares, not estimates of how
 much a flag explains adverse events or patient outcomes.
 
-OAI inspections had mean Critical-or-Major shares of 0.69, compared with
-0.52 for VAI and 0.30 for NAI; mean confirmed-contamination shares were
-0.17, 0.06 and 0.02, respectively. Findings spanned three or more systems
-in 60 of 125 VAI inspections (48\%) and 21 of 24 OAI inspections
-(88\%). The positive data-integrity share occurred in 61 of 125 VAI
-inspections, ranging from 0.0909 to 1.0 among those with a finding.
+\added{OAI inspections had mean Critical-or-Major shares of 0.75, compared with
+0.49 for VAI and 0.37 for NAI; mean confirmed-contamination shares were
+0.14, 0.06 and 0.08, respectively. Findings spanned three or more systems
+in 175 of 385 VAI inspections (45\%) and 61 of 72 OAI inspections
+(85\%). The positive data-integrity share occurred in 151 of 385 VAI
+inspections, ranging from 0.083 to 1.0 among those with a finding.}
 The main figure's two examples and the complete numerical comparison
 below describe the coded content available within each classification.
 
@@ -351,7 +361,7 @@ below describe the coded content available within each classification.
 \renewcommand{\theHfigure}{supp.\arabic{figure}}
 \begin{figure}[!htbp]
 \centering\includegraphics[width=\textwidth]{figures/supplementary_grade_variance.pdf}
-\caption{\textbf{Between-classification share of variation across all 17 signals.} Bars show $\eta^2$ as a percentage. The dashed line marks the median (4.2\%). Values are descriptive, without sampling intervals or adjustment for repeated facilities. Small values indicate that most variation in the selected text measure occurs among inspections within a classification. They do not establish that FDA's classification is incorrect or that a text measure predicts patient outcomes.}
+\caption{\textbf{Between-classification share of variation across all 17 signals.} Bars show $\eta^2$ as a percentage. The dashed line marks the median (\added{4.9\%}). Values are descriptive, without sampling intervals or adjustment for repeated facilities. Small values indicate that most variation in the selected text measure occurs among inspections within a classification. They do not establish that FDA's classification is incorrect or that a text measure predicts patient outcomes.}
 \label{fig:grade_variance}
 \end{figure}
 \FloatBarrier
@@ -363,22 +373,23 @@ known-grade inspections and the original 100 facility-grouped partitions.
 SVM was chosen for the main illustration after inspecting the four-model
 comparison. This display selection is exploratory; the table retains LR, RF, SVM and GB,
 FDA-only predictors, text-only predictors and combined predictors.
-The serious/all-system sample has 129 inspections at 72 facilities;
-the defect/all-system sample has 102 at 57; the defect/product-system
-sample and its paired all-system counterpart have 86 at 53. Product-defect
+\added{The serious/all-system sample has 300 inspections at 140 facilities;
+the defect/all-system sample has 214 at 106; the defect/product-system
+sample and its paired all-system counterpart have 179 at 97.} Product-defect
 reports include all seriousness levels and are not a subset of the
 serious-report definition. They represent reported problems, not confirmed
 manufacturing defects. The newer benchmark uses the original three
 classifications; the older binary-baseline sensitivities remain in S3 and S5.
 
-RF product-system AUC is 0.628 (partition interval 0.565--0.695), versus
-0.469 (0.395--0.528) for FDA classification. On the same inspections,
-all-system RF text AUC is 0.527 (0.428--0.607). Product-system text AUCs
-are 0.631 for LR, 0.702 for SVM and 0.663 for GB. These are exploratory sensitivity
-results. SVM now supplies the main illustrative estimate, with all four
-algorithms retained; its observed ranking has not been independently validated. The corresponding FDA AUCs range
-from 0.469 to 0.492; outperforming a below-chance baseline alone does not
-establish useful prediction. No temporal or external replication was performed.
+\added{RF product-system AUC is 0.562 (partition interval 0.496--0.618), versus
+0.463 (0.415--0.500) for FDA classification. On the same inspections,
+all-system RF text AUC is 0.416 (0.356--0.475). Product-system text AUCs
+are 0.556 for LR, 0.625 for SVM and 0.597 for GB, and each exceeded FDA
+classification in all 100 partitions. These are exploratory sensitivity
+results. SVM supplies the main illustrative estimate, with all four
+algorithms retained. The corresponding FDA AUCs range from 0.463 to
+0.467; outperforming a below-chance baseline alone does not establish
+useful prediction.} \added{The evaluation on facilities from the second delivery is reported in the main text.}
 
 The dated benchmark directory
 \texttt{20261021\_faers\_benchmark/} retains analysis rows, all 4,800
