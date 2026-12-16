@@ -440,6 +440,7 @@ for lab, f in [('DI share, reason-adjusted', 'di_share ~ yr + C(reason)'), ('obs
 
 # Country and dosage, adjusted for each other, reason and year (inspection level)
 Mc = Mm.dropna(subset=['country', 'dosage'])
+adj_rows = []
 for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
     r = smf.ols(f'{out} ~ C(country, Treatment("United States")) + C(dosage, Treatment("Oral solids only")) + C(reason) + yr',
                 Mc).fit(cov_type='cluster', cov_kwds={'groups': Mc.fei})
@@ -448,6 +449,25 @@ for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
     for i in keep_:
         lo, hi = r.conf_int().loc[i]
         log(f'  {i.split("[T.")[1].rstrip("]")}: {r.params[i]*100:+.1f} pp ({lo*100:.1f} to {hi*100:.1f}), p={r.pvalues[i]:.3f}')
+        adj_rows.append(dict(outcome=out, group=i.split('[T.')[1].rstrip(']'), dimension='country' if 'country' in i else 'dosage',
+                             diff_pp=r.params[i]*100, lo_pp=lo*100, hi_pp=hi*100, p=r.pvalues[i], n=len(Mc)))
+
+# Tables for the meeting dashboard (aggregates only)
+pd.DataFrame(adj_rows).to_csv(OUT / 'adjusted_differences.csv', index=False)
+pd.DataFrame([dict(model=k, pp_per_year=v[0]*100, lo_pp=v[1]*100, hi_pp=v[2]*100, p=v[3], n=v[4]) for k, v in trend.items()]).to_csv(OUT / 'severity_trend_models.csv', index=False)
+pd.crosstab(R.year, R.reason).reset_index().melt(id_vars='year', var_name='reason', value_name='inspections').to_csv(OUT / 'fda_inspections_year_reason.csv', index=False)
+_o = [dict(period=p_, reason=lab, oai_pct=(sub.grade == 'OAI').mean()*100, n=len(sub))
+      for lab, s_ in [('All', Rg), ('Routine', Rg[Rg.reason == 'Routine']), ('For-cause', Rg[Rg.reason == 'For-cause'])]
+      for p_, sub in s_.groupby('per', observed=True)]
+pd.DataFrame(_o).to_csv(OUT / 'oai_period_reason.csv', index=False)
+_s = [dict(period=p_, reason=r_, critmaj_pct=sub.critmaj_share.mean()*100, n=len(sub))
+      for r_ in ['Routine', 'For-cause', 'Pre-approval'] for p_, sub in M[M.reason == r_].groupby('per', observed=True) if len(sub) >= 5]
+pd.DataFrame(_s).to_csv(OUT / 'severity_period_reason.csv', index=False)
+_g = I[I.dqa_grade.isin(['NAI', 'VAI', 'OAI']) & (I.n_obs > 0)]
+_g[['dqa_grade', 'critmaj_share', 'di_share']].assign(critmaj_pct=lambda d: d.critmaj_share*100, di_pct=lambda d: d.di_share*100)[['dqa_grade', 'critmaj_pct', 'di_pct']].to_csv(OUT / 'graded_inspections_signals.csv', index=False)
+log(f"\nGraded inspections with text: {len(_g)}; OAI median Critical/Major {(_g[_g.dqa_grade=='OAI'].critmaj_share.median()*100):.1f}%; "
+    f"VAI at or above it: {(_g[_g.dqa_grade=='VAI'].critmaj_share >= _g[_g.dqa_grade=='OAI'].critmaj_share.median()).sum()} of {(_g.dqa_grade=='VAI').sum()}")
+rec_events.reason.value_counts().rename_axis('reason').reset_index(name='events').to_csv(OUT / 'recall_reasons.csv', index=False)
 
 # ── 7. Paper figures (PDF to the paper folder, PNG preview here) ─────────────
 PAPER_FIG = ROOT / 'Paper/Text Analysis/figures'
