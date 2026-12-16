@@ -168,35 +168,34 @@ human labels. These evaluations address which aspects of inspection
 content can be measured consistently and where interpretation remains
 uncertain.
 
-We then combine the observation-level codes into 17 inspection-level
-measures and examine how much variation in those measures is represented
-by the FDA classification among eligible drug-quality inspections. This
-analysis asks whether the narratives provide additional descriptive
-information within the same regulatory category. Finally, we explore
-whether the measures are associated with subsequent serious reports and
-product-defect reports in FAERS. These
-analyses address proposals to connect
-manufacturing-quality surveillance with pharmacovigilance and real-world
-data\cite{Sardella2021,Brown2020}. Their interpretation is constrained by
-incomplete links between facilities, products and patients. They assess
-associations rather than causal effects on patient harm. The study
-contributes an evaluated approach to measuring case-specific inspection
-evidence and assessing differences among inspections within the same FDA
-classification. The outcome analyses explore whether those measures also
-inform drug-quality surveillance.
+\added{We then use the coded findings to describe how inspection content
+varies over time, across countries and across the dosage forms facilities
+make, and we place the corpus within FDA's full inspection record for the
+same facilities. FDA's own summary measures, such as the share of
+inspections classified OAI, depend on which facilities FDA chooses to
+inspect and why, and that choice changed after the COVID-19
+pandemic\cite{GAO2022Foreign,GAO2024Workforce}. Narrative content gives a
+second view that can be compared within the same type of inspection and
+the same facility. We next ask how much of the variation in narrative
+measures the FDA classification represents. Finally, in an exploratory
+analysis, we ask whether product-related findings anticipate later
+increases in product-defect reports in FAERS, an application that
+connects manufacturing-quality surveillance with
+pharmacovigilance\cite{Sardella2021,Brown2020}. These analyses describe
+associations, not causal effects on patient harm.}
 
 \section{Results}
 \label{sec:results}
 \subsection{Study overview and inspection corpus}
 
-We evaluated three questions: whether large language models (LLMs) can reliably code
-inspection findings, whether the LLM-derived inspection signals distinguish inspections
-within the same FDA classification, and whether they are associated with
-subsequent serious adverse-event and product-defect reporting and with
-patient outcomes recorded in insurance claims. Figure~\ref{fig:pipeline}
-summarizes the measurement framework. We report extraction agreement first,
-then the content of the coded findings and their relationship to FDA
-classifications, followed by exploratory outcome analyses.
+\added{We asked whether large language models (LLMs) can reliably code
+inspection findings, what the coded findings show across time, countries
+and dosage forms, whether they distinguish inspections within the same
+FDA classification, and whether product-related findings anticipate later
+product-defect reports. Figure~\ref{fig:pipeline} summarizes the
+measurement framework. We report extraction agreement first, then the
+patterns in the coded findings and their relationship to FDA
+classifications, and finally the exploratory outcome analysis.}
 
 Redica Systems supplied digitized Form 483 narratives and inspection
 classifications\cite{Redica2023FOIA}. \added{The corpus contains 2,910
@@ -405,23 +404,23 @@ in kind, not only in severity, from those found at oral-solid
 facilities.}
 
 \paragraph{\added{Other regulatory actions.}}
-\added{We linked each facility to other FDA actions. Sixty-three of 200
-facilities with retained inspections had at least one warning letter in
-the Redica data, and their inspections had a higher mean Critical-or-Major
-share than those of other facilities (58\% and 48\%; Mann--Whitney
-$p=0.006$). This is expected, because warning letters usually follow OAI
-inspections. The 110 facilities with at least one import refusal also had
-more severe findings (56\% and 46\%; $p=0.011$). We linked drug recalls to
-the facility that made the product through the National Drug Codes listed
-in FDA's recall records\cite{FDADataDashboard2026}, using only codes that
-ProPublica Rx Inspector assigns to a single facility; the firm identifier
-in the recall record is the recalling firm, often a US distributor. This
-gave 739 recall events at 120 facilities between 2012 and March 2026. The
-most common reasons were deviations from current good manufacturing
-practice (165 events), potency or dissolution failures (149), particulate
-or foreign matter (115) and impurities, including nitrosamines (104).
-Facilities with a recall did not have more severe inspection findings
-(51\% for both groups).}
+\added{We linked each facility to other FDA actions from 2015 onward.
+Forty-two of the 200 facilities with retained inspections received a
+warning letter in that period, and their inspections had a higher mean
+Critical-or-Major share than those of other facilities (60\% and 49\%;
+Mann--Whitney $p=0.006$). This is expected, because warning letters
+usually follow OAI inspections. The 89 facilities with an import refusal
+did not differ clearly from the rest (54\% and 49\%; $p=0.14$). We linked
+drug recalls to the facility that made the product through the National
+Drug Codes listed in FDA's recall records\cite{FDADataDashboard2026},
+using only codes that ProPublica Rx Inspector assigns to a single
+facility; the firm identifier in the recall record is the recalling firm,
+often a US distributor. This gave 658 recall events at 118 facilities
+between January 2015 and March 2026. The most common reasons were
+deviations from current good manufacturing practice (163 events),
+potency or dissolution failures (138), impurities, including nitrosamines
+(97), and particulate or foreign matter (90). Facilities with a recall did
+not have more severe inspection findings (51\% for both groups).}
 \todo{Add the by-drug panel (38 drugs with at least three facilities) to the supplement.}
 
 \begin{figure}[!htbp]
@@ -473,6 +472,10 @@ profile or the extent of recorded data-integrity findings. The complete
 17-signal comparisons and variance decomposition are in Supplementary
 Information \suppsection{S10}. These are descriptions of narrative content, not an
 assessment of whether FDA assigned a classification correctly.
+\added{An exploratory test of whether the data-integrity share within VAI
+was associated with later serious adverse-event reports gave a weak
+estimate that did not survive correction for multiple comparisons
+(Supplementary Information \suppsection{S9}).}
 
 
 \begin{figure}[!htbp]
@@ -482,36 +485,6 @@ assessment of whether FDA assigned a classification correctly.
 \label{fig:grade}
 \end{figure}
 \FloatBarrier
-
-\paragraph{Exploratory FAERS associations within VAI.}
-We carried forward the data-integrity share---the same inspection-level
-signal shown in Figure~\ref{fig:grade}b---to ask whether the amount of
-such findings was associated with subsequent adverse-event reporting among inspections
-that all received VAI. The FDA Adverse Event Reporting System (FAERS)
-contains spontaneous adverse-event reports and product-problem reports.
-FAERS reports were linked to inspection facilities through application numbers
-using ProPublica Rx Inspector (Methods). This comparison
-holds the FDA classification constant while examining differences in
-one of the LLM-derived inspection signals.
-
-\added{Among 239 eligible VAI inspections at 130 facilities, a
-10-percentage-point higher data-integrity share was associated with 2.6\%
-more serious FAERS adverse-event reports in the year after inspection,
-after adjustment for prior adverse-event reporting and inspection year
-(95\% CI 0.1--5.1\%; uncorrected $p=0.040$). The estimate kept its sign
-when each facility was excluded in turn, but it weakened when the number
-of observations per inspection was taken into account (2.2\%, 95\% CI
-$-0.3$ to 4.7\%), and it did not meet the 0.05 threshold after accounting
-for the eight focal data-integrity comparisons (Holm-adjusted $p=0.32$).}
-Supplementary Information \suppsection{S9} reports
-all tested flags, outcomes, corrections and sensitivity analyses.
-
-The two comparisons therefore address different questions: Figure~\ref{fig:grade}
-shows differences in recorded findings within a classification, whereas
-the FAERS analysis explores whether one of those differences corresponds
-to subsequent adverse-event reporting. The data-integrity result is \added{weak at most},
-not confirmation of a distinct worse-outcome VAI subgroup or evidence
-of manufacturing-caused patient harm.
 
 \subsection{Exploratory prediction of increased adverse-event reporting}
 \label{sec:outcomes}
@@ -603,129 +576,33 @@ analysis choices fixed in advance remains necessary.}
 \input{generated_tables/faers_models_main.tex}
 \FloatBarrier
 
-\subsection{Patient outcomes after switching to an inspected facility's products}
-\label{sec:switch}
-
-FAERS reports depend on who chooses to report. We therefore examined
-patient outcomes recorded in MarketScan commercial and Medicare-supplement
-claims from 2016 to 2024, using a design in which each patient serves as
-their own comparison. When an established patient's refill changes from
-one manufacturer to another, we count emergency visits in the 90 days
-before and after the switch. The expected count after the switch is the
-patient's prior count multiplied by the after-to-before ratio for all
-other manufacturers of the same ingredient, form, route and strength in
-the same quarter. Dividing observed by expected visits gives a ratio of 1
-when a facility's patients fare like patients switching to other
-manufacturers of the same product. We report the ratio as excess visits,
-so a value of 10 means 10\% more visits than expected. We computed it for
-each inspected facility's products in the four quarters before and after
-the inspection. The analysis plan, including the two text signals tested
-and the adjustment for the pre-inspection excess and inspection year, was
-recorded before text features were joined to the claims.
-
-\added{Eighty-one inspections at 38 facilities had at least 300 switches in
-each window. The claims extract covers the 14 molecules of the first
-delivery, so facilities added later contribute only through those
-products. After the inspection, patients had about as many emergency
-visits as expected on average (mean excess 0.2\%, SD 11.1). A
-10-percentage-point higher Critical-or-Major share was associated with
-0.77 percentage points more excess emergency visits (95\% CI 0.07 to
-1.47; $p=0.033$; Holm-adjusted $p=0.066$ over the two signals). The
-estimate was similar among NAI and VAI inspections (0.85, $p=0.085$, 57
-inspections) and when drug-related diagnosis encounters were added to
-emergency visits (0.87, $p=0.036$). Data-integrity share showed no
-association (0.13, $p=0.73$), nor did OAI classification (0.96, $p=0.67$,
-71 inspections with a known classification).}
-
-\added{Without the comparison to other manufacturers, raw visit rates per
-switch showed no association with Critical-or-Major share across all
-inspections (rate ratio 1.010 per 10 percentage points, $p=0.12$). Raw
-rates largely reflect which drugs a facility makes, and the facility's
-own pre-inspection rate absorbs that only in part. Among NAI and VAI
-inspections, both signals had raw-rate associations (Critical-or-Major
-share 1.020, $p=0.002$; data-integrity share 1.040, $p<0.001$), but these
-rested on the facilities with the most switches and weakened when
-facilities were weighted more evenly (1.010, $p=0.16$; 1.017, $p=0.022$).}
-Supplementary Information
-\suppsection{S6} reports both analyses in full. The direction of the
-primary estimate agrees with the product-defect comparison\added{; it is
-nominally significant but does not survive correction across the two
-signals}.
-
-Supplementary Information \suppsection{S6} retains earlier claims analyses based on
-stopping after a switch, which did not provide robust corroborating
-evidence.
-
-
-\added{\subsection{Laboratory testing of the facilities' products}
-\label{sec:valisure}
-
-FAERS and claims both measure what happens after patients receive a
-product. Valisure, an independent laboratory, tested products of 42 drugs
-for the Department of Defense and scored each tested product from 0 to
-100, with deductions for failed tests: dissolution, dosage, carcinogens
-such as dimethylformamide (DMF) and DSN\todo{confirm the compound Valisure
-abbreviates as DSN}, toxic elements such as lead and arsenic, and talc. A total of 758 manufacturer--application
-products were scored, and 43\% scored below 100. We linked each product's
-NDCs to facilities through ProPublica Rx Inspector, kept products made at
-a single facility, and combined labels of the same facility and drug,
-because repackagers sell one facility's product under several names. We
-adopted this pooling after a first analysis at the product level showed
-that a few facilities with many repackaged labels dominated the
-comparisons; the product-level results pointed in the same direction but
-were weaker. This gave 254 facility--drug units at 121 facilities with a coded inspection
-before 2024. Test dates were not available, so each facility was
-represented by its last inspection before 1 January 2024. All comparisons
-were made within the same drug, because failure rates ranged from 0\% for
-some drugs to 100\% for others.
-
-FDA classification did not distinguish failing products: products from
-facilities whose last inspection was OAI were no more likely to fail than
-products of the same drug from NAI or VAI facilities ($-3.5$ percentage
-points, 95\% CI $-32$ to 25; $p=0.81$).
-
-We then asked whether VAI facilities whose findings resembled OAI
-findings made products that failed more often. Before outcomes were
-linked, we specified 18 definitions of such a facility, combining six
-product-related signals with three thresholds taken from the OAI
-inspections. In all 18, products from these facilities failed more often
-than products of the same drug from other VAI facilities. The largest
-difference used the product-system Critical-or-Major share: products from
-VAI facilities where at least half of the product-system findings were
-Critical or Major failed in 53\% of facility--drug units, compared with
-34\% (24.5 percentage points within drug, 95\% CI 4.1--45.0; $p=0.019$).
-After correction across the 18 definitions, no difference was
-statistically significant (Holm-adjusted $p\geq0.34$), and the
-definitions overlap substantially, so their agreement in direction is not
-independent confirmation. Adjusting for the facility's country did not
-change the estimates.
-
-Three comparisons matching a type of finding with the corresponding test
-showed no association: laboratory and data-integrity findings with
-dissolution or dosage failures, materials findings with toxic-element or
-talc failures, and chemical-contamination findings with carcinogen
-failures (Holm-adjusted $p=0.88$ for each). Most observations flagged for
-contamination in Form 483 narratives describe microbial, particulate or
-cleaning problems, whereas the laboratory tests measure chemical
-contaminants, and no product failed the endotoxin or sterility tests.
-Severity in product-related systems was therefore more informative than
-the subject of the finding.
-
-These laboratory results are exploratory. A single definition, a VAI
-inspection with at least half of its product-system findings coded
-Critical or Major, has been fixed for a confirmatory test against patient
-outcomes for molecules not included in any earlier analysis.}
+\paragraph{\added{Other outcome sources.}}
+\added{We also examined two outcomes that do not depend on spontaneous
+reports; both are reported in Supplementary Information
+\suppsection{S6}. In MarketScan claims, patients switching to products
+from facilities with more severe findings had slightly more emergency
+visits than expected (0.77 percentage points per 10-point higher
+Critical-or-Major share, $p=0.033$), but the estimate did not survive
+correction across the two signals tested and rested on 81 inspections
+of the 14 molecules in the first delivery. In Valisure laboratory testing
+of products of 42 drugs, FDA classification did not distinguish failing
+products, and no difference by narrative content survived correction
+across 18 prespecified definitions. Neither analysis is strong enough to
+stand on its own.}
 
 \section{Discussion}
 \label{sec:discussion}
 
-This study shows how LLM coding can make detailed manufacturing findings
-available for systematic comparison and product-quality research. The
-extracted fields differed in reliability, distinguished findings within
-the same FDA inspection classification, and provided exploratory links
-to subsequent product-defect reporting and patients' emergency visits. Together, these findings support
-examining inspection content when deciding which manufacturing problems
-need follow-up and which associated products warrant closer surveillance.
+\added{This study shows how LLM coding can turn Form 483 narratives into
+measures that can be compared across facilities and over time. The coded
+fields differed in reliability. Applied to 687 inspections, they showed
+changes and differences that FDA classifications did not: findings became
+more severe after 2021, also within the same type of inspection and the
+same facility; Indian and Chinese facilities had more data-integrity
+findings; and contamination-related findings were concentrated at
+injectable manufacturers. In an exploratory analysis, product-related
+findings also anticipated later increases in product-defect reports
+better than FDA classification did.}
 
 The first contribution is a defined way to measure the content of
 inspection narratives. Explicit coding rules give the same meaning to
@@ -757,6 +634,32 @@ training, while the narrative identifies the task performed incorrectly
 and explicitly documents recurrence. Coding that recurrence makes the
 case-specific history available for comparison across inspections.
 
+\added{The trends show why classification rates alone are hard to read. At
+these facilities the OAI rate more than doubled after the pandemic, but
+the increase came from a shift toward for-cause inspections, which FDA
+opens when it already has a concern; routine inspections were rated OAI as
+often as before. Read alone, the OAI rate suggests that manufacturing
+quality declined, while the routine rate suggests it did not change. The
+narratives give a measure that can be compared within inspection type and
+within facility, and on that measure the severity of recorded findings
+rose. We cannot tell whether this reflects worse conditions, a change in
+what investigators focus on or how they write, or both. Separating these
+would require independent evidence of product quality with dates that can
+be matched to inspections, such as laboratory testing.}
+
+\added{The differences by country and dosage form agree with known concerns
+and add detail to them. Data-integrity findings were more common at
+Indian and Chinese facilities after adjustment for product type,
+inspection reason and year, consistent with FDA's sustained attention to
+data integrity at foreign sites\cite{FDADataIntegrity2018,Charoo2023Integrity}.
+At injectable manufacturers, findings were more severe and centered on
+contamination control and facilities; at oral-solid manufacturers they
+centered on laboratory controls, data integrity and failed investigations.
+Because quality problems at sterile-injectable plants are a leading cause
+of drug shortages\cite{Woodcock2013Quality,GAO2016Shortages,FDAShortages2020},
+coded narratives could help show which facilities' problems bear on
+supply, which a single classification does not.}
+
 For a quality-assurance team overseeing several sites or contract
 manufacturers, this distinction can guide the questions asked during
 follow-up. An explicit repeat finding would prompt examination of the
@@ -776,29 +679,19 @@ inspection profile on the same inspections. This pattern suggests that
 matching the inspection content to the surveillance question may be
 more informative than combining every recorded deficiency. The weak
 results for general serious adverse-event reporting further motivate
-focusing evaluation on product-quality concerns. The claims analysis
-points the same way: patients switching to products from facilities
-with more severe findings had somewhat more emergency visits afterward,
-whereas OAI classification showed no difference. The relevant application
+focusing evaluation on product-quality concerns. The relevant application
 is therefore investigating possible product problems associated with a
 facility, rather than estimating an individual patient's risk of harm.
 
-\added{Three features of the evidence support this reading. First,
-product-system text kept its advantage over FDA classification at
+\added{Product-system text kept its advantage over FDA classification at
 facilities that had no role in choosing the outcome or the text
 restriction, although with a smaller margin than in the development
-sample. Second, patients' emergency visits after switching pointed the
-same way, in an outcome that does not depend on spontaneous reports.
-Third, laboratory testing provided an outcome that does not depend on who
-reports a problem. There, FDA classification did not separate failing
-products, while VAI facilities with severe product-system findings made
-products that failed more often than other VAI products of the same drug.
-Across reports, claims and laboratory tests, the severity of
-product-related findings tracked product problems more closely than the
-classification did. The effects are modest and the laboratory result is
-exploratory, but the three outcomes point in the same direction. They
-suggest that the VAI label can include facilities whose findings, and
-possibly whose products, resemble those of OAI facilities.}
+sample and only a small margin over a model using the facility's earlier
+product-defect reports alone. Claims and laboratory outcomes, which do
+not depend on spontaneous reports, pointed in the same direction but did
+not survive correction (Supplementary Information \suppsection{S6}). The
+outcome evidence is therefore a lead for prospective testing rather than
+a finding on its own.}
 
 This application addresses a problem identified in pharmacovigilance
 research: manufacturing-quality information and reports about medicines
@@ -815,12 +708,12 @@ batches, with the aim of reducing further exposure. The present results
 justify evaluating this sequence; they do not demonstrate earlier
 detection or prevented adverse events.
 
-The contribution is a structured connection between what investigators
-observe and the manufacturing concerns that quality and safety teams
-need to investigate. The reliability evaluation establishes where the
-coding is more dependable, the classification comparison demonstrates
-additional descriptive detail, and the product-defect analysis identifies
-a focused surveillance application for further testing.
+\added{The contribution is a measured account of what investigators record,
+comparable across time, places and products. The reliability evaluation
+establishes where the coding is more dependable, the descriptive analyses
+show patterns that FDA's classifications and inspection counts do not,
+and the product-defect analysis identifies a surveillance application for
+further testing.}
 
 \subsection{Limitations}
 \label{sec:limitations}
@@ -837,6 +730,20 @@ considers establishment inspection reports and firm responses when
 assigning classifications\cite{FDA483FAQ2026}. Differences in coded
 content therefore do not establish errors in FDA's decisions.
 
+\added{The descriptive analyses have their own limits. The facilities were
+chosen because they make drugs in Valisure's testing program, so the
+patterns describe makers of these generics, not all facilities FDA
+inspects. The corpus contains only inspections that produced a Form 483
+with an available narrative; trends in classification therefore use
+Redica's full inspection record, and inspection reasons come from
+Redica's coding. Country and dosage forms were assigned from current
+product listings, which may not reflect what a facility made at the time
+of an earlier inspection. Recalls were linked only through product codes
+that belong to a single facility, which undercounts recalls of products
+made at several sites, and recall and import-refusal records end in March
+2026. The rise in coded severity cannot be separated from changes in how
+investigators write observations.}
+
 The study compared the LLM-derived inspection signals with FDA's three
 classifications, but did not test their added predictive value over
 public citation details. A \emph{citation-only benchmark} would predict
@@ -850,20 +757,11 @@ which applies rules to full narratives.
 FAERS lacks exposure denominators and is affected by reporting
 differences\cite{Potter2025Verified,Rahman2017FAERS,Alatawi2018Verified}.
 The application-to-facility link cannot identify the plant that made an
-individual patient's unit. The within-VAI data-integrity association did
-not survive multiple-comparison correction, and the additional outcome
-analyses did not provide robust corroboration (Supplementary Information
-\suppsection{S3} and \suppsection{S6}). The switch-design claims analysis
-used aggregated counts for \added{81 inspections, covered only the 14
-molecules of the first delivery} and relied on labeler-to-facility linkage,
-and its primary estimate did not \added{survive correction across the two
-signals}. A version restricted to
-drug-specific failure-mode diagnoses, examined after the primary result,
-pointed in the same direction but was too sparse at the facility level to
-be informative, and raw visit rates without the comparison to other
-manufacturers showed no consistent association. The aggregated claims do
-not identify hospital days, so
-the outcome cannot separate drug-related stays from other emergency use. Overlapping reporting definitions
+individual patient's unit. \added{The within-VAI data-integrity association, the claims analysis and
+the laboratory comparison are reported in the Supplementary Information
+because none survived correction. The claims analysis also covered only
+81 inspections of 14 molecules and relied on labeler-to-facility linkage,
+and the laboratory analysis lacked test dates.} Overlapping reporting definitions
 also prevent a clean test of specificity for product defects.
 
 The product-defect outcome and text restriction were selected after
@@ -882,13 +780,7 @@ practice.
 \added{The evaluation on facilities from the second delivery is not a
 fully independent replication: its facilities were selected through the
 same testing program, the outcome definition was the one
-chosen earlier, and 62 inspections give a wide interval. The laboratory
-analysis has its own limits. Test dates were unavailable, so findings
-from inspections years before testing were paired with products tested
-in 2024 to 2026. Facility attribution relies on product labels, and the
-strongest of 18 definitions was identified after examining results. The
-test results describe the sampled products, not every batch a facility
-made.}
+chosen earlier, and 62 inspections give a wide interval.}
 
 % The advisor draft keeps only a short Methods outline.
 \ifdefined\buildCompleteManuscript

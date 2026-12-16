@@ -166,6 +166,40 @@ MarketScan analysis team, for which none of the 17 signals survived Holm correct
 \input{generated_tables/s6_ms_flow.tex}
 \input{generated_tables/s6_ms_score.tex}
 \paragraph{Switch-design patient outcomes}
+\added{The following two paragraphs were in the main text before 16 December 2026.}
+
+
+FAERS reports depend on who chooses to report. We therefore examined
+patient outcomes recorded in MarketScan commercial and Medicare-supplement
+claims from 2016 to 2024, using a design in which each patient serves as
+their own comparison. When an established patient's refill changes from
+one manufacturer to another, we count emergency visits in the 90 days
+before and after the switch. The expected count after the switch is the
+patient's prior count multiplied by the after-to-before ratio for all
+other manufacturers of the same ingredient, form, route and strength in
+the same quarter. Dividing observed by expected visits gives a ratio of 1
+when a facility's patients fare like patients switching to other
+manufacturers of the same product. We report the ratio as excess visits,
+so a value of 10 means 10\% more visits than expected. We computed it for
+each inspected facility's products in the four quarters before and after
+the inspection. The analysis plan, including the two text signals tested
+and the adjustment for the pre-inspection excess and inspection year, was
+recorded before text features were joined to the claims.
+
+\added{Eighty-one inspections at 38 facilities had at least 300 switches in
+each window. The claims extract covers the 14 molecules of the first
+delivery, so facilities added later contribute only through those
+products. After the inspection, patients had about as many emergency
+visits as expected on average (mean excess 0.2\%, SD 11.1). A
+10-percentage-point higher Critical-or-Major share was associated with
+0.77 percentage points more excess emergency visits (95\% CI 0.07 to
+1.47; $p=0.033$; Holm-adjusted $p=0.066$ over the two signals). The
+estimate was similar among NAI and VAI inspections (0.85, $p=0.085$, 57
+inspections) and when drug-related diagnosis encounters were added to
+emergency visits (0.87, $p=0.036$). Data-integrity share showed no
+association (0.13, $p=0.73$), nor did OAI classification (0.96, $p=0.67$,
+71 inspections with a known classification).}
+
 Supplementary Table~\ref{tab:s6switch} gives every estimate from the
 prespecified switch-design analysis summarized in the main text, on the
 excess-visit scale. Supplementary Table~\ref{tab:s6switchraw} repeats the
@@ -181,6 +215,65 @@ product.
 
 \input{generated_tables/s6_switch_ratio.tex}
 \input{generated_tables/s6_switch_raw.tex}
+\paragraph{\added{Laboratory testing of products of 42 drugs}}
+\added{FAERS and claims both measure what happens after patients receive a
+product. Valisure, an independent laboratory, tested products of 42 drugs
+for the Department of Defense and scored each tested product from 0 to
+100, with deductions for failed tests: dissolution, dosage, carcinogens
+such as dimethylformamide (DMF) and DSN\todo{confirm the compound Valisure
+abbreviates as DSN}, toxic elements such as lead and arsenic, and talc. A total of 758 manufacturer--application
+products were scored, and 43\% scored below 100. We linked each product's
+NDCs to facilities through ProPublica Rx Inspector, kept products made at
+a single facility, and combined labels of the same facility and drug,
+because repackagers sell one facility's product under several names. We
+adopted this pooling after a first analysis at the product level showed
+that a few facilities with many repackaged labels dominated the
+comparisons; the product-level results pointed in the same direction but
+were weaker. This gave 254 facility--drug units at 121 facilities with a coded inspection
+before 2024. Test dates were not available, so each facility was
+represented by its last inspection before 1 January 2024. All comparisons
+were made within the same drug, because failure rates ranged from 0\% for
+some drugs to 100\% for others.
+
+FDA classification did not distinguish failing products: products from
+facilities whose last inspection was OAI were no more likely to fail than
+products of the same drug from NAI or VAI facilities ($-3.5$ percentage
+points, 95\% CI $-32$ to 25; $p=0.81$).
+
+We then asked whether VAI facilities whose findings resembled OAI
+findings made products that failed more often. Before outcomes were
+linked, we specified 18 definitions of such a facility, combining six
+product-related signals with three thresholds taken from the OAI
+inspections. In all 18, products from these facilities failed more often
+than products of the same drug from other VAI facilities. The largest
+difference used the product-system Critical-or-Major share: products from
+VAI facilities where at least half of the product-system findings were
+Critical or Major failed in 53\% of facility--drug units, compared with
+34\% (24.5 percentage points within drug, 95\% CI 4.1--45.0; $p=0.019$).
+After correction across the 18 definitions, no difference was
+statistically significant (Holm-adjusted $p\geq0.34$), and the
+definitions overlap substantially, so their agreement in direction is not
+independent confirmation. Adjusting for the facility's country did not
+change the estimates.
+
+Three comparisons matching a type of finding with the corresponding test
+showed no association: laboratory and data-integrity findings with
+dissolution or dosage failures, materials findings with toxic-element or
+talc failures, and chemical-contamination findings with carcinogen
+failures (Holm-adjusted $p=0.88$ for each). Most observations flagged for
+contamination in Form 483 narratives describe microbial, particulate or
+cleaning problems, whereas the laboratory tests measure chemical
+contaminants, and no product failed the endotoxin or sterility tests.
+Severity in product-related systems was therefore more informative than
+the subject of the finding.
+
+These laboratory results are exploratory. A single definition, a VAI
+inspection with at least half of its product-system findings coded
+Critical or Major, has been fixed for a confirmatory test against patient
+outcomes for molecules not included in any earlier analysis.}
+
+\added{The tables that follow are the earlier 14-drug laboratory analysis of the first delivery.}
+
 \input{generated_tables/s6_valisure_flow.tex}
 \input{generated_tables/s6_valisure_associations.tex}
 \paragraph{Paired laboratory-score prediction}

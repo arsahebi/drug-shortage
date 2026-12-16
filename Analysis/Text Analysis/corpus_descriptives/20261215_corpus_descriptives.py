@@ -157,18 +157,24 @@ REASONS = [('cGMP deviation', r'cgmp|good manufacturing'),
 txt = rc['Reason for Recall'].fillna('').str.lower()
 rc['reason'] = np.select([txt.str.contains(p) for _, p in REASONS], [n for n, _ in REASONS], 'Other')
 rc['year'] = pd.to_datetime(rc['Center Classification Date'], errors='coerce').dt.year
-rec_events = rc.drop_duplicates(['fei', 'Event ID'])
+# Same window as the corpus (2015 onward) for every regulatory action
+rec_events = rc[rc.year >= 2015].drop_duplicates(['fei', 'Event ID'])
 recf = rec_events.groupby('fei').agg(n_recall_events=('Event ID', 'nunique'),
                                      any_class1=('Event Classification', lambda s: s.eq('Class I').any()))
 
 ir = pd.read_excel(REFUSAL, usecols=['FEI Number', 'Refused Date', 'Product Code and Description'])
 ir['fei'] = pd.to_numeric(ir['FEI Number'], errors='coerce')
-irf = ir[ir.fei.isin(kept.fei)].groupby('fei').size().rename('n_import_refusals')
+ir['d'] = pd.to_datetime(ir['Refused Date'], errors='coerce')
+irf = ir[ir.fei.isin(kept.fei) & (ir.d >= '2015-01-01')].groupby('fei').size().rename('n_import_refusals')
+# Dated warning-letter events in Redica (Data Availability counts are lifetime and undated)
+_ev = pd.read_excel(REDICA, sheet_name='Red Flag Events'); _ev['fei'] = pd.to_numeric(_ev.FEI, errors='coerce')
+wl_dated = _ev[_ev['Risk Event Attribute Value'].astype(str).str.contains('Warning Letter') & (_ev['Event Date'] >= '2015-01-01')]
+wlf = wl_dated.groupby('fei')['Event Date'].nunique().rename('n_wl_2015')
 
 F = pd.DataFrame(index=pd.Index(sorted(kept.fei.unique()), name='fei'))
 F['country'] = country
 F = F.join(fp[['dosage', 'n_products']]).join(n_anda.rename('n_anda')).join(api_site.rename('api_site'))
-F = F.join(red).join(recf).join(irf)
+F = F.join(red).join(recf).join(irf).join(wlf)
 F['n_recall_events'] = F.n_recall_events.fillna(0).astype(int)
 F['any_class1'] = F.any_class1.astype('boolean').fillna(False).astype(bool)
 F['n_import_refusals'] = F.n_import_refusals.fillna(0).astype(int)
@@ -191,7 +197,8 @@ log(f'- Redica regulatory counts: {F["Warning Letters Issued"].notna().sum()}')
 log(f'- Recall-firm FEI link (old method, US-biased): {len(firm_fei_recall)} facilities')
 log(f'- FDA drug recalls, NDC link: {int((F.n_recall_events > 0).sum())} facilities with any recall event '
     f'({len(rec_events)} events, {int(F.any_class1.sum())} with a Class I)')
-log(f'- Import refusals: {int((F.n_import_refusals > 0).sum())} facilities\n')
+log(f'- Import refusals 2015+: {int((F.n_import_refusals > 0).sum())} facilities; warning letters 2015+ (Redica dated events): {int(F.n_wl_2015.notna().sum())} facilities\n')
+log('All regulatory actions restricted to 2015 onward. Recall export ends 2026-03-13; import refusal export ends 2026-03-12.')
 
 
 def rate_table(df, by, order):
@@ -330,13 +337,13 @@ ax.set_title('Findings at facilities making each tested drug', loc='left', fontw
 save(fig, 'fig_drug')
 
 # ── 5. Regulatory history ──────────────────────────────────────────────────
-F['wl'] = F['Warning Letters Issued'].fillna(0) > 0
+F['wl'] = F.n_wl_2015.fillna(0) > 0
 F['ia'] = F['Import Alerts Issued'].fillna(0) > 0
 F['recall'] = F.n_recall_events > 0
 F['refusal'] = F.n_import_refusals > 0
 log('\n## 5. Regulatory history (facility level, 200 facilities)\n')
 rows = []
-for col, lab in [('wl', 'Any warning letter (Redica)'), ('ia', 'Any import alert (Redica)'),
+for col, lab in [('wl', 'Any warning letter 2015+ (Redica)'), ('ia', 'Any import alert (Redica)'),
                  ('recall', 'Any drug recall (NDC link)'), ('any_class1', 'Any Class I recall'),
                  ('refusal', 'Any import refusal')]:
     a, b = F[F[col]], F[~F[col]]

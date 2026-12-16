@@ -320,6 +320,31 @@ have a baseline report.} In the product-by-product variant, each ANDA with a
 baseline report counts as rising or not, and the inspection is scored as a
 rise if more than half of them rose.
 
+\added{\subsection{Inspection record, facility attributes and regulatory actions}
+Redica's event records list every FDA inspection at the 203 facilities
+from 9 January 2015 to 30 October 2026 (1,344 inspections), with the
+inspection reason (routine, for-cause, pre-approval or other) and, where
+assigned, the classification under the Drug Quality Assurance program
+(849 inspections). We compared these with FDA's Data Dashboard inspection
+export (accessed 16 September 2026, ending 19 August 2026): of 459
+classified corpus inspections found in the dashboard within 14 days of
+the Redica date, 458 had the same classification. Facility country was the
+most common country among the facility's ProPublica Rx Inspector records.
+Dosage profile came from the facility's National Drug Codes in ProPublica
+joined to the FDA National Drug Code directory: facilities with any
+injectable product, facilities whose products were all oral tablets or
+capsules, and all others. Warning letters were the dated warning-letter
+events in Redica from 2015 onward. Drug recalls (FDA Data Dashboard,
+accessed 16 March 2026) were linked to facilities through the National
+Drug Codes in each recall's product description, using only codes that
+ProPublica links to a single facility, because the recall record's firm
+identifier is the recalling firm. Import refusals came from the same
+source. Time trends in the share of findings coded Critical or Major were
+estimated with inspection-level linear models of year, with inspection
+reason and, separately, facility fixed effects, and with standard errors
+clustered by facility. Country and dosage-form differences were estimated
+jointly, adjusted for inspection reason and year.}
+
 \subsection{Statistics and reproducibility}
 
 The grade comparison uses the \added{481} inspections with a known grade.
