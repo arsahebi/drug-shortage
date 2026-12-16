@@ -495,34 +495,50 @@ def save_paper(fig, name):
     plt.close(fig)
 
 
-fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), gridspec_kw=dict(wspace=.35, width_ratios=[1.25, 1, 1]))
+fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.2), gridspec_kw=dict(wspace=.45, hspace=.5))
+(axA, axB), (axC, axD) = axes
+PCOL = {'2015-19': '#b9c3cc', '2022-26': BLUE}
+RNAME = {'Other': 'Other / not\nrecorded'}
 yc = pd.crosstab(R.year, R.reason).reindex(columns=[r for r, _ in REASONS_ORDER], fill_value=0)
 bottom = np.zeros(len(yc))
 for r_, c in REASONS_ORDER:
-    axes[0].bar(yc.index, yc[r_], bottom=bottom, color=c, label=r_, width=.8); bottom += yc[r_].to_numpy()
-axes[0].set_ylabel('FDA inspections'); axes[0].legend(frameon=False, fontsize=7, ncol=2)
-axes[0].set_title(f'a  FDA inspections at the {R.fei.nunique()} facilities', loc='left', fontweight='bold')
+    axA.bar(yc.index, yc[r_], bottom=bottom, color=c, label=RNAME.get(r_, r_).replace('\n', ' '), width=.8); bottom += yc[r_].to_numpy()
+axA.set_ylabel('FDA inspections'); axA.set_ylim(0, yc.sum(axis=1).max() * 1.32); axA.legend(frameon=False, fontsize=7, ncol=2, loc='upper right')
+axA.set_title(f'a  FDA inspections at the {R.fei.nunique()} facilities', loc='left', fontweight='bold')
+
+def paired(ax, vals, xlabel, title, fmt, top_all=None, legend_loc='lower right'):
+    rows = (['All'] if top_all is not None else []) + ['Routine', 'For-cause', 'Pre-approval', 'Other']
+    y = np.arange(len(rows)); h = .38
+    for j, per in enumerate(['2015-19', '2022-26']):
+        v = [top_all[per] if r_ == 'All' else vals.get((per, r_), np.nan) for r_ in rows]
+        ax.barh(y + (j - .5) * h, v, h, color=PCOL[per], label=f'{per}')
+        for yi, vv in zip(y, v):
+            ax.text(vv + .6, yi + (j - .5) * h, fmt(vv), va='center', fontsize=6.5, color=DARK,
+                    fontweight='bold' if rows[yi] == 'All' else None)
+    ax.set_yticks(y, ['All inspections' if r_ == 'All' else RNAME.get(r_, r_) for r_ in rows], fontsize=7.5)
+    if top_all is not None:
+        ax.get_yticklabels()[0].set_fontweight('bold'); ax.axhline(.5, color=GRAY, lw=.5)
+    ax.invert_yaxis(); ax.set_xlabel(xlabel); ax.legend(frameon=False, fontsize=7, loc=legend_loc)
+    ax.set_title(title, loc='left', fontweight='bold')
+
+mixv = {(r.per, r.reason): r.mix_pct for r in _t.itertuples()}
+ratev = {(r.per, r.reason): r.rate_pct for r in _t.itertuples()}
+allv = {p_: (Rg[Rg.per == p_].grade == 'OAI').mean() * 100 for p_ in ['2015-19', '2022-26']}
+paired(axB, mixv, '% of classified inspections', 'b  Mix of inspection reasons', lambda v: f'{v:.0f}%')
+paired(axC, ratev, '% of that kind ending in OAI', 'c  OAI rate by inspection reason', lambda v: f'{v:.1f}%', top_all=allv, legend_loc='upper right')
 x = np.arange(3); w = .26
-for j, (lab, sub, c) in enumerate([('All', Rg, DARK), ('Routine', Rg[Rg.reason == 'Routine'], BLUE),
-                                    ('For-cause', Rg[Rg.reason == 'For-cause'], ORANGE)]):
-    g_ = sub.groupby('per', observed=True).grade.agg(lambda s: (s == 'OAI').mean() * 100).reindex(PER[1])
-    n_ = sub.groupby('per', observed=True).size().reindex(PER[1])
-    axes[1].bar(x + (j - 1) * w, g_, w, color=c, label=lab)
-    for xi, (v, n) in enumerate(zip(g_, n_)):
-        axes[1].text(xi + (j - 1) * w, v + .6, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
-axes[1].set_xticks(x, PER[1]); axes[1].set_ylabel('OAI, % of graded inspections'); axes[1].legend(frameon=False, fontsize=7)
-axes[1].set_title('b  OAI share by inspection reason', loc='left', fontweight='bold')
 for j, (lab, c) in enumerate([('Routine', BLUE), ('For-cause', ORANGE), ('Pre-approval', '#9dbcd9')]):
     sub = M[M.reason == lab]
     g_ = sub.groupby('per', observed=True).critmaj_share.mean().reindex(PER[1]) * 100
     n_ = sub.groupby('per', observed=True).size().reindex(PER[1])
     g_[n_ < 5] = np.nan
-    axes[2].bar(x + (j - 1) * w, g_, w, color=c, label=lab)
+    axD.bar(x + (j - 1) * w, g_, w, color=c, label=lab)
     for xi, (v, n) in enumerate(zip(g_, n_)):
         if not np.isnan(v):
-            axes[2].text(xi + (j - 1) * w, v + .8, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
-axes[2].set_xticks(x, PER[1]); axes[2].set_ylabel('Critical/Major share of findings (%)'); axes[2].legend(frameon=False, fontsize=7, loc='upper left', ncol=3, bbox_to_anchor=(0, -.12))
-axes[2].set_title('c  Severity of 483 findings', loc='left', fontweight='bold')
+            axD.text(xi + (j - 1) * w, v + .8, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
+axD.set_xticks(x, PER[1]); axD.set_ylabel('Critical/Major share of findings (%)')
+axD.legend(frameon=False, fontsize=7, loc='upper left', ncol=3, bbox_to_anchor=(0, -.12))
+axD.set_title('d  Severity of 483 findings by reason', loc='left', fontweight='bold')
 save_paper(fig, 'figure_inspection_trends')
 
 fig, axes = plt.subplots(2, 3, figsize=(11, 5.6), gridspec_kw=dict(wspace=.55, hspace=.45))
