@@ -362,5 +362,153 @@ axes[1].barh(rr.index, rr.values, color=BLUE); axes[1].invert_yaxis(); axes[1].s
 axes[1].set_title(f'b  Drug recall reasons ({int(F.recall.sum())} facilities)', loc='left', fontweight='bold')
 fig.tight_layout(); save(fig, 'fig_regulatory')
 
+# ── 6. All FDA inspections at the 203 facilities (Redica events), reason and grade ──
+# The corpus holds only inspections that produced a Form 483. To read trends in
+# FDA classification, use every FDA inspection Redica lists for these facilities.
+import statsmodels.formula.api as smf
+ev = pd.read_excel(REDICA, sheet_name='Red Flag Events')
+ev['fei'] = pd.to_numeric(ev.FEI, errors='coerce')
+ev = ev[ev.fei.isin(ins.fei) & ev['Event Type'].eq('Inspection') & ev['Agency List'].astype(str).str.contains('US - FDA')]
+R = ev.groupby(['fei', 'Event Date'])['Risk Event Attribute Value'].apply(lambda s: ' '.join(s.astype(str))).reset_index(name='v')
+R = R.rename(columns={'Event Date': 'date'})
+R['grade'] = np.select([R.v.str.contains(f'{g}: Drug Quality') for g in ['OAI', 'VAI', 'NAI']], ['OAI', 'VAI', 'NAI'], '')
+R['reason'] = np.select([R.v.str.contains('For-Cause'), R.v.str.contains('Pre-Approval'), R.v.str.contains('Routine')],
+                        ['For-cause', 'Pre-approval', 'Routine'], 'Other')
+R['year'] = R.date.dt.year
+PER = ([2014, 2019, 2021, 2026], ['2015-19', '2020-21', '2022-26'])
+R['per'] = pd.cut(R.year, PER[0], labels=PER[1])
+Rg = R[R.grade != '']
+log('\n## 6. All FDA inspections at the corpus facilities (Redica events)\n')
+log(f'FDA inspections: {len(R)} at {R.fei.nunique()} facilities, {R.date.min().date()} to {R.date.max().date()}; '
+    f'graded under Drug Quality Assurance: {len(Rg)} {Rg.grade.value_counts().to_dict()}')
+mix = pd.crosstab(R.per, R.reason, normalize='index')
+log('\nReason mix by period (share of all FDA inspections)\n'); log(mix.round(3).to_string())
+oai_t = Rg.groupby('per', observed=True).grade.apply(lambda s: f"{(s == 'OAI').mean()*100:.1f}% of {len(s)}")
+oai_r = Rg.groupby(['reason', 'per'], observed=True).grade.apply(lambda s: f"{(s == 'OAI').mean()*100:.1f}% of {len(s)}").unstack()
+log(f'\nOAI share of graded, all reasons: {oai_t.to_dict()}'); log(oai_r.to_string())
+fc = Rg.assign(fc=Rg.reason.eq('For-cause'), oai=Rg.grade.eq('OAI'))
+log(f"For-cause share of OAI inspections: 2015-19 {fc[(fc.per=='2015-19') & fc.oai].fc.mean():.3f}, "
+    f"2022-26 {fc[(fc.per=='2022-26') & fc.oai].fc.mean():.3f}")
+
+# FDA Data Dashboard cross-check (Data/14 raw export)
+fda = pd.read_excel(DATA / '14 - FDA - Inspection/raw/Inspections Details.xlsx')
+fda = fda[fda['Product Type'].eq('Drugs') & fda['Project Area'].astype(str).str.contains('Drug Quality Assurance')]
+fda['fei'] = pd.to_numeric(fda['FEI Number'], errors='coerce'); fda['date'] = pd.to_datetime(fda['Inspection End Date'], errors='coerce')
+fda = fda[fda.fei.isin(ins.fei)]
+fda['cls'] = fda.Classification.str.extract(r'\((\w+)\)')[0]
+fda = fda.groupby(['fei', 'date']).cls.first().reset_index()
+def near(r):
+    x = fda[(fda.fei == r.fei) & ((fda.date - r.insp_date).abs() <= pd.Timedelta(days=14))]
+    return x.cls.iloc[0] if len(x) else None
+kk = kept.copy(); kk['fda_cls'] = kk.apply(near, axis=1)
+both = kk[kk.dqa_grade.isin(['NAI', 'VAI', 'OAI']) & kk.fda_cls.notna()]
+fda['per'] = pd.cut(fda.date.dt.year, PER[0], labels=PER[1])
+fda_oai = fda.dropna(subset=['per']).groupby('per', observed=True).cls.apply(lambda s: f"{(s == 'OAI').mean()*100:.1f}% of {len(s)}")
+log(f'\nFDA Data Dashboard (DQA, drugs; export ends {fda.date.max().date()}): {len(fda)} inspections at these facilities. '
+    f'Corpus inspections matched within 14 days: {kk.fda_cls.notna().sum()} of {len(kk)}; same grade in '
+    f'{(both.dqa_grade == both.fda_cls).sum()} of {len(both)}. Dashboard OAI share by period: {fda_oai.to_dict()}')
+
+# Text severity within inspection reason
+M = Iw.merge(R[['fei', 'date', 'reason']].rename(columns={'date': 'insp_date'}), on=['fei', 'insp_date'], how='left')
+M['reason'] = M.reason.fillna('Unmatched'); M['per'] = pd.cut(M.year, PER[0], labels=PER[1]); M['yr'] = M.year - 2015
+log(f'\nCorpus inspections by reason: {M.reason.value_counts().to_dict()}')
+log(M.groupby(['reason', 'per'], observed=True).critmaj_share.agg(['mean', 'size']).round(3).unstack().to_string())
+Mm = M[M.reason != 'Unmatched']
+trend = {}
+for lab, f in [('pooled', 'critmaj_share ~ yr'), ('reason-adjusted', 'critmaj_share ~ yr + C(reason)'),
+               ('reason + facility fixed effects', 'critmaj_share ~ yr + C(reason) + C(fei)'),
+               ('reason + country + dosage', 'critmaj_share ~ yr + C(reason) + C(country) + C(dosage)')]:
+    d_ = Mm.dropna(subset=['country', 'dosage']) if 'country' in f else Mm
+    r = smf.ols(f, d_).fit(cov_type='cluster', cov_kwds={'groups': d_.fei})
+    ci = r.conf_int().loc['yr']; trend[lab] = (r.params['yr'], ci[0], ci[1], r.pvalues['yr'], len(d_))
+    log(f'Critical/Major share per year, {lab}: {r.params["yr"]*100:.2f} pp (95% CI {ci[0]*100:.2f} to {ci[1]*100:.2f}), '
+        f'p={r.pvalues["yr"]:.3f}, n={len(d_)}')
+for rr_ in ['Routine', 'For-cause', 'Pre-approval']:
+    x = M[M.reason == rr_]; rho, pv = stats.spearmanr(x.year, x.critmaj_share)
+    log(f'  within {rr_}: Spearman rho {rho:.3f}, p={pv:.3f}, n={len(x)}')
+for lab, f in [('DI share, reason-adjusted', 'di_share ~ yr + C(reason)'), ('obs per inspection, reason-adjusted', 'n_obs ~ yr + C(reason)')]:
+    r = smf.ols(f, Mm).fit(cov_type='cluster', cov_kwds={'groups': Mm.fei})
+    log(f'{lab}: {r.params["yr"]:.4f} per year, p={r.pvalues["yr"]:.3f}')
+
+# Country and dosage, adjusted for each other, reason and year (inspection level)
+Mc = Mm.dropna(subset=['country', 'dosage'])
+for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
+    r = smf.ols(f'{out} ~ C(country, Treatment("United States")) + C(dosage, Treatment("Oral solids only")) + C(reason) + yr',
+                Mc).fit(cov_type='cluster', cov_kwds={'groups': Mc.fei})
+    keep_ = [i for i in r.params.index if 'country' in i or 'dosage' in i]
+    log(f'\n{out} (adjusted, n={len(Mc)}):')
+    for i in keep_:
+        lo, hi = r.conf_int().loc[i]
+        log(f'  {i.split("[T.")[1].rstrip("]")}: {r.params[i]*100:+.1f} pp ({lo*100:.1f} to {hi*100:.1f}), p={r.pvalues[i]:.3f}')
+
+# ── 7. Paper figures (PDF to the paper folder, PNG preview here) ─────────────
+PAPER_FIG = ROOT / 'Paper/Text Analysis/figures'
+REASONS_ORDER = [('Routine', BLUE), ('For-cause', ORANGE), ('Pre-approval', '#9dbcd9'), ('Other', '#bfc5ca')]
+
+
+def save_paper(fig, name):
+    fig.savefig(PAPER_FIG / f'{name}.pdf', bbox_inches='tight', pad_inches=.12)
+    fig.savefig(OUT / f'{name}.png', dpi=180, bbox_inches='tight', pad_inches=.12)
+    plt.close(fig)
+
+
+fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), gridspec_kw=dict(wspace=.35, width_ratios=[1.25, 1, 1]))
+yc = pd.crosstab(R.year, R.reason).reindex(columns=[r for r, _ in REASONS_ORDER], fill_value=0)
+bottom = np.zeros(len(yc))
+for r_, c in REASONS_ORDER:
+    axes[0].bar(yc.index, yc[r_], bottom=bottom, color=c, label=r_, width=.8); bottom += yc[r_].to_numpy()
+axes[0].set_ylabel('FDA inspections'); axes[0].legend(frameon=False, fontsize=7, ncol=2)
+axes[0].set_title(f'a  FDA inspections at the {R.fei.nunique()} facilities', loc='left', fontweight='bold')
+x = np.arange(3); w = .26
+for j, (lab, sub, c) in enumerate([('All', Rg, DARK), ('Routine', Rg[Rg.reason == 'Routine'], BLUE),
+                                    ('For-cause', Rg[Rg.reason == 'For-cause'], ORANGE)]):
+    g_ = sub.groupby('per', observed=True).grade.agg(lambda s: (s == 'OAI').mean() * 100).reindex(PER[1])
+    n_ = sub.groupby('per', observed=True).size().reindex(PER[1])
+    axes[1].bar(x + (j - 1) * w, g_, w, color=c, label=lab)
+    for xi, (v, n) in enumerate(zip(g_, n_)):
+        axes[1].text(xi + (j - 1) * w, v + .6, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
+axes[1].set_xticks(x, PER[1]); axes[1].set_ylabel('OAI, % of graded inspections'); axes[1].legend(frameon=False, fontsize=7)
+axes[1].set_title('b  OAI share by inspection reason', loc='left', fontweight='bold')
+for j, (lab, c) in enumerate([('Routine', BLUE), ('For-cause', ORANGE), ('Pre-approval', '#9dbcd9')]):
+    sub = M[M.reason == lab]
+    g_ = sub.groupby('per', observed=True).critmaj_share.mean().reindex(PER[1]) * 100
+    n_ = sub.groupby('per', observed=True).size().reindex(PER[1])
+    g_[n_ < 5] = np.nan
+    axes[2].bar(x + (j - 1) * w, g_, w, color=c, label=lab)
+    for xi, (v, n) in enumerate(zip(g_, n_)):
+        if not np.isnan(v):
+            axes[2].text(xi + (j - 1) * w, v + .8, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
+axes[2].set_xticks(x, PER[1]); axes[2].set_ylabel('Critical/Major share of findings (%)'); axes[2].legend(frameon=False, fontsize=7, loc='upper left', ncol=3, bbox_to_anchor=(0, -.12))
+axes[2].set_title('c  Severity of 483 findings', loc='left', fontweight='bold')
+save_paper(fig, 'figure_inspection_trends')
+
+fig, axes = plt.subplots(2, 3, figsize=(11, 5.6), gridspec_kw=dict(wspace=.55, hspace=.45))
+for row, (rt, mix_, fl, lab) in enumerate([(ct, cm_, flag_c, 'Facility country'), (dt, dm, flag_d, 'Dosage forms made')]):
+    a0, a1, a2 = axes[row]
+    left = np.zeros(len(mix_))
+    for (k, l_), c in zip(SYSTEMS, SYS_COLORS):
+        a0.barh(mix_.index, mix_[k] * 100, left=left, color=c, label=l_); left += mix_[k].to_numpy() * 100
+    a0.invert_yaxis(); a0.set_xlim(0, 100)
+    y = np.arange(len(rt)); h = .27
+    for j, (col, l_, c) in enumerate([('critmaj_share', 'Critical/Major share', BLUE), ('di_share', 'Data-integrity share', ORANGE),
+                                       ('oai_of_graded', 'OAI, % of graded', GRAY)]):
+        a1.barh(y + (j - 1) * h, rt[col] * 100, h, color=c, label=l_)
+    a1.set_yticks(y, [f'{i}\n({int(r.inspections)} insp., {int(r.facilities)} fac.)' for i, r in rt.iterrows()], fontsize=7)
+    a1.invert_yaxis()
+    f_ = fl[['contamination_risk_flag_llm', 'investigation_flag_llm']]
+    for j, (col, l_, c) in enumerate(zip(f_.columns, ['Contamination-control risk', 'Investigation failure'], [BLUE, ORANGE])):
+        a2.barh(np.arange(len(f_)) + (j - .5) * h, f_[col] * 100, h, color=c, label=l_)
+    a2.set_yticks(np.arange(len(f_)), list(f_.index)); a2.invert_yaxis()
+    p_ = 'abc' if row == 0 else 'def'
+    a0.set_title(f'{p_[0]}  {lab}: system mix', loc='left', fontweight='bold')
+    a1.set_title(f'{p_[1]}  Severity, data integrity, OAI', loc='left', fontweight='bold')
+    a2.set_title(f'{p_[2]}  Selected flags', loc='left', fontweight='bold')
+    if row == 1:
+        a0.set_xlabel('% of observations'); a1.set_xlabel('% (inspection mean)'); a2.set_xlabel('% of observations')
+        a0.legend(frameon=False, fontsize=6, ncol=2, bbox_to_anchor=(0, -.25), loc='upper left')
+        a1.legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.25), loc='upper left')
+        a2.legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.25), loc='upper left')
+save_paper(fig, 'figure_country_dosage')
+
 (OUT / 'RESULTS.md').write_text('\n'.join(md) + '\n')
 print('Wrote', OUT)

@@ -72,7 +72,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Manufacturing-inspection narratives contain evidence that regulatory classifications may not represent. \added{We evaluated language-model coding of 2,910 observations from 687 inspections at 203 facilities.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. Factual flags transferred better across models than inferred causes. \added{Among 481 classified drug-quality inspections, narrative measures varied within FDA classifications; 89 of 385 VAI inspections had a Critical-or-Major share at least as high as the OAI median.} Narrative measures did not anticipate serious adverse-event reporting. \added{Product-system text discriminated increases in product-defect reporting across 179 inspections (AUC 0.63; 0.60 with nested algorithm selection), compared with 0.47 for FDA classification. Fit on the 86 inspections where this comparison was developed, the model reached 0.61 at 42 facilities that played no role in its development.} In a prespecified claims analysis, patients switching to products from facilities with more severe findings had more emergency visits than expected (\added{$p=0.033$}); FDA classification showed no association. \added{In independent laboratory testing of products of 42 drugs, FDA classification did not distinguish failing products, whereas products from VAI facilities with severe product-system findings failed more often than other VAI products of the same drug in an exploratory comparison.} These \added{results require prospective validation}.
+\added{Form 483 narratives record what FDA investigators found at drug-manufacturing facilities, but they have rarely been analyzed at scale. We used a large language model to code 2,910 observations from 687 inspections, 2015--2026, at 203 facilities making 42 widely used generic drugs.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. \added{At these facilities, the share of classified inspections that FDA rated Official Action Indicated (OAI) rose from 6.5\% in 2015--2019 to 15.7\% in 2022--2026. The rise followed a shift toward for-cause inspections; routine inspections were rated OAI at about 5\% in both periods. The narratives changed where the classifications did not: the share of findings coded Critical or Major rose by 1.1 percentage points per year after adjustment for inspection reason, and also within facilities. Findings differed by country and dosage form. Indian and Chinese facilities had more data-integrity findings than US facilities, and facilities making injectables had more severe and more contamination-related findings than facilities making only oral solids. Within FDA classifications, 89 of 385 Voluntary Action Indicated inspections had a Critical-or-Major share at least as high as the OAI median. In an exploratory link to patient outcomes, product-system text discriminated increases in product-defect adverse-event reports (area under the curve 0.63 across 179 inspections; 0.61 at 42 facilities not used in model development), whereas FDA classification did not (0.47). Inspection narratives give a view of manufacturing quality that classifications alone miss.}
 \end{abstract}
 
 \section{Introduction}
@@ -307,22 +307,122 @@ positives also matter.
 \end{figure}
 \FloatBarrier
 
-\subsection{Composition of inspection findings}
+\subsection{\added{Inspection findings across time, countries and dosage forms}}
+\label{sec:landscape}
 
-Having evaluated coding reliability, we characterized the findings that
-contribute to the LLM-derived inspection signals. Figure~\ref{fig:corpus_profile}
-summarizes their manufacturing systems, severity and binary flags.
-\added{Laboratory controls, facilities and equipment, and the quality system
-accounted for most observations (28\%, 27\% and 23\%). Moderate and Major
-were the most common severity labels, and 16\% of observations were coded
-Critical. Data-integrity findings were concentrated in laboratory
-controls: 302 of 506 such findings (59.7\%) occurred in that system.}
-This observation-level pattern is consistent with the interpretation
-Pazhayattil and colleagues proposed for laboratory-control and recordkeeping
-co-citations in yearly counts\cite{Pazhayattil2020}. These distributions
-describe Claude-coded inspection narratives, rather than independently
+\added{Having evaluated coding reliability, we describe what the coded
+findings show across facilities and over time. These analyses are
+exploratory. The 203 facilities make the 42 generic drugs that Valisure
+tested for the Department of Defense\cite{Valisure2026Testing}. They
+include widely used oral and injectable generics made in the United
+States, India, China and elsewhere, but they were not sampled to represent
+all facilities that FDA inspects.}
+
+\paragraph{\added{Composition.}}
+\added{Laboratory controls, facilities and equipment, and the quality
+system accounted for most observations (28\%, 27\% and 23\%;
+Figure~\ref{fig:corpus_profile}). Moderate and Major were the most common
+severity labels, and 16\% of observations were coded Critical.
+Data-integrity findings were concentrated in laboratory controls: 302 of
+506 such findings (59.7\%) occurred in that system, consistent with the
+interpretation Pazhayattil and colleagues proposed for laboratory-control
+and recordkeeping co-citations in yearly counts\cite{Pazhayattil2020}.
+These distributions describe Claude-coded narratives, not independently
 verified manufacturing conditions. Supplementary
-Table~\suppref{supp-tab:descriptive} provides the complete field distributions.
+Table~\suppref{supp-tab:descriptive} gives the complete field
+distributions.}
+
+\paragraph{\added{The corpus within FDA's inspection record.}}
+\added{Redica lists 1,344 FDA inspections at the 203 facilities between
+January 2015 and October 2026. The corpus holds the 687 that produced a
+Form 483 with narrative text. Of the inspections outside the corpus, 379
+closed without a Form 483, and for 153 a Form 483 was recorded but no
+narrative was available. Classifications in the Redica data matched FDA's
+Data Dashboard\cite{FDADataDashboard2026}: of 459 classified corpus
+inspections found in the dashboard within 14 days of the Redica date, 458
+had the same classification. Trends in classification below use all
+1,344 inspections; trends in narrative content use the corpus.}
+
+\paragraph{\added{Time.}}
+\added{FDA inspections at these facilities fell from 172 in 2019 to 58 in
+2020 and 64 in 2021, when the COVID-19 pandemic stopped most in-person
+inspections\cite{GAO2022Foreign} (Figure~\ref{fig:trends}a). The share of
+classified drug-quality inspections that were OAI rose from 6.5\% in
+2015--2019 (510 inspections) to 15.7\% in 2022--2026 (280), and FDA's
+Data Dashboard shows the same pattern for these facilities (6.0\% and
+15.1\%). The increase followed a change in which inspections FDA
+conducted. For-cause inspections, which respond to a specific concern,
+were 7\% of FDA inspections at these facilities in 2015--2019 and 27\% in
+2022--2026. About a quarter of them were classified OAI in both periods
+(27\% and 25\%), while routine surveillance inspections were classified
+OAI at 4.9\% and 4.3\% (Figure~\ref{fig:trends}b). The higher OAI rate
+therefore reflects more targeted inspection, not worse outcomes at
+routinely inspected facilities. This is consistent with FDA's risk-based
+handling of the inspection backlog after the pandemic and with its record
+number of foreign drug-quality inspections in fiscal year
+2024\cite{GAO2024Workforce,FDAQualityReport2025}.}
+
+\added{The narratives changed in a way the classifications did not. The
+share of findings coded Critical or Major rose by 1.1 percentage points
+per year after adjustment for inspection reason (95\% CI 0.2 to 1.9;
+standard errors clustered by facility) and by 1.5 points per year within
+the same facility (0.2 to 2.8). In routine inspections the share rose from
+46\% in 2015--2019 to 53\% in 2022--2026, and in for-cause inspections
+from 51\% to 65\% (Figure~\ref{fig:trends}c), while the routine OAI rate
+stayed flat. The data-integrity share and the number of observations per
+inspection showed no trend. Rising severity in the text could reflect
+worse conditions, investigators concentrating on more serious problems,
+or changes in how observations are written. The corpus cannot separate
+these explanations.}
+
+\paragraph{\added{Country and dosage form.}}
+\added{Findings at Indian facilities were more often coded Critical or
+Major than findings at US facilities (inspection means 56\% and 47\%;
+9.9 percentage points after adjustment for dosage form, inspection reason
+and year, 95\% CI 3.9 to 15.9) and more often carried a data-integrity
+flag (22\% and 13\%; adjusted difference 8.6 points, 4.4 to 12.8;
+Figure~\ref{fig:country_dosage}). Chinese facilities also had more
+data-integrity findings (adjusted 11.7 points, 1.8 to 21.7) and a larger
+share of facilities-and-equipment findings (42\% of observations, against
+26\% at US facilities), although they contributed only 34 inspections at
+13 facilities. FDA has given data integrity sustained attention, and many
+of the warning letters behind that attention went to foreign
+manufacturers\cite{FDADataIntegrity2018,Charoo2023Integrity}.}
+
+\added{Facilities making injectable products had more severe findings than
+facilities making only oral solids (adjusted difference 10.4 points, 1.8
+to 19.0) and more findings flagged for contamination-control risk (57\%
+and 27\% of observations; adjusted 21.2 points, 12.5 to 29.8), but fewer
+data-integrity findings (adjusted $-12.0$ points, $-18.8$ to $-5.1$).
+At oral-solid facilities, a larger share of findings concerned laboratory
+controls and failed investigations (37\% of observations flagged for
+investigation failure, against 28\% at injectable makers). Sterile
+injectables account for a large share of drug shortages, and
+manufacturing-quality problems are their most common
+cause\cite{Woodcock2013Quality,GAO2016Shortages,FDAShortages2020}. The
+narratives show that the problems found at injectable facilities differ
+in kind, not only in severity, from those found at oral-solid
+facilities.}
+
+\paragraph{\added{Other regulatory actions.}}
+\added{We linked each facility to other FDA actions. Sixty-three of 200
+facilities with retained inspections had at least one warning letter in
+the Redica data, and their inspections had a higher mean Critical-or-Major
+share than those of other facilities (58\% and 48\%; Mann--Whitney
+$p=0.006$). This is expected, because warning letters usually follow OAI
+inspections. The 110 facilities with at least one import refusal also had
+more severe findings (56\% and 46\%; $p=0.011$). We linked drug recalls to
+the facility that made the product through the National Drug Codes listed
+in FDA's recall records\cite{FDADataDashboard2026}, using only codes that
+ProPublica Rx Inspector assigns to a single facility; the firm identifier
+in the recall record is the recalling firm, often a US distributor. This
+gave 739 recall events at 120 facilities between 2012 and March 2026. The
+most common reasons were deviations from current good manufacturing
+practice (165 events), potency or dissolution failures (149), particulate
+or foreign matter (115) and impurities, including nitrosamines (104).
+Facilities with a recall did not have more severe inspection findings
+(51\% for both groups).}
+\todo{Add the by-drug panel (38 drugs with at least three facilities) to the supplement.}
 
 \begin{figure}[!htbp]
 \captionsetup{font=small}
@@ -330,7 +430,22 @@ Table~\suppref{supp-tab:descriptive} provides the complete field distributions.
 \caption{\textbf{Composition of model-coded inspection findings.} \textbf{a}, Manufacturing-system categories; \textbf{b}, four-tier severity; and \textbf{c}, six binary flags assigned by Claude Sonnet 5 to \added{2,910 observations from 687 inspections at 203 facilities}. Labels give percentages and counts. Each observation has one system category and one severity tier; binary flags can co-occur. Confirmed contamination and contamination-control risk are mutually exclusive under the coding rules. \textbf{d}, The percentage of observations carrying a data-integrity flag within each manufacturing system, labeled with the positive count and system-specific denominator. Panels \textbf{a} and \textbf{d} use the same system order. Values describe this corpus under the final coding instrument; they are not estimates of facility prevalence or independent measures of manufacturing quality.}
 \label{fig:corpus_profile}
 \end{figure}
+
+\added{\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,keepaspectratio]{figures/figure_inspection_trends.pdf}
+\caption{\textbf{FDA inspections and 483 findings at the study facilities, 2015--2026.} \textbf{a}, All FDA inspections Redica lists at the 203 facilities, by inspection reason. \textbf{b}, Percentage of inspections classified OAI among those classified under drug quality assurance, for all inspections and by reason; numbers above bars are inspections. \textbf{c}, Mean share of findings coded Critical or Major in corpus inspections by reason; groups with fewer than five inspections are not shown. Inspection reasons come from the Redica records; 16 corpus inspections without a matching Redica record are excluded from panel \textbf{c}.}
+\label{fig:trends}
+\end{figure}
+
+\begin{figure}[!htbp]
+\captionsetup{font=small}
+\centering\includegraphics[width=\textwidth,keepaspectratio]{figures/figure_country_dosage.pdf}
+\caption{\textbf{Findings by facility country and by dosage forms made.} \textbf{a--c}, Facility country from ProPublica Rx Inspector (191 of 200 facilities with retained inspections). \textbf{d--f}, Facilities that make at least one injectable product, facilities that make only oral tablets or capsules, and all others, from the facility's listed products in the FDA National Drug Code directory. Panels \textbf{a} and \textbf{d} show the share of observations in each manufacturing system; \textbf{b} and \textbf{e} show inspection-level means of the Critical-or-Major and data-integrity shares and the OAI percentage among classified inspections; \textbf{c} and \textbf{f} show the share of observations flagged for contamination-control risk or investigation failure. Values are unadjusted; adjusted differences are given in the text.}
+\label{fig:country_dosage}
+\end{figure}}
 \FloatBarrier
+
 
 \subsection{Inspection narratives distinguish findings within the same FDA classification}
 \label{sec:grade}
