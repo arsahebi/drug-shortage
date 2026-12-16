@@ -165,7 +165,8 @@ recf = rec_events.groupby('fei').agg(n_recall_events=('Event ID', 'nunique'),
 ir = pd.read_excel(REFUSAL, usecols=['FEI Number', 'Refused Date', 'Product Code and Description'])
 ir['fei'] = pd.to_numeric(ir['FEI Number'], errors='coerce')
 ir['d'] = pd.to_datetime(ir['Refused Date'], errors='coerce')
-irf = ir[ir.fei.isin(kept.fei) & (ir.d >= '2015-01-01')].groupby('fei').size().rename('n_import_refusals')
+irf = ir[ir.fei.isin(kept.fei)]  # export (16 Dec 2026) covers Oct 2016 onward
+irf = irf.groupby('fei').size().rename('n_import_refusals')
 # Dated warning-letter events in Redica (Data Availability counts are lifetime and undated)
 _ev = pd.read_excel(REDICA, sheet_name='Red Flag Events'); _ev['fei'] = pd.to_numeric(_ev.FEI, errors='coerce')
 wl_dated = _ev[_ev['Risk Event Attribute Value'].astype(str).str.contains('Warning Letter') & (_ev['Event Date'] >= '2015-01-01')]
@@ -197,8 +198,8 @@ log(f'- Redica regulatory counts: {F["Warning Letters Issued"].notna().sum()}')
 log(f'- Recall-firm FEI link (old method, US-biased): {len(firm_fei_recall)} facilities')
 log(f'- FDA drug recalls, NDC link: {int((F.n_recall_events > 0).sum())} facilities with any recall event '
     f'({len(rec_events)} events, {int(F.any_class1.sum())} with a Class I)')
-log(f'- Import refusals 2015+: {int((F.n_import_refusals > 0).sum())} facilities; warning letters 2015+ (Redica dated events): {int(F.n_wl_2015.notna().sum())} facilities\n')
-log('All regulatory actions restricted to 2015 onward. Recall export ends 2026-03-13; import refusal export ends 2026-03-12.')
+log(f'- Import refusals (export from Oct 2016): {int((F.n_import_refusals > 0).sum())} facilities; warning letters 2015+ (Redica dated events): {int(F.n_wl_2015.notna().sum())} facilities\n')
+log(f'Regulatory actions from 2015 onward; recall export {rc_all["Center Classification Date"].min().date()} to {rc_all["Center Classification Date"].max().date()}; import refusals {ir.d.min().date()} to {ir.d.max().date()}.')
 
 
 def rate_table(df, by, order):
