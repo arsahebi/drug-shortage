@@ -467,6 +467,21 @@ _g = I[I.dqa_grade.isin(['NAI', 'VAI', 'OAI']) & (I.n_obs > 0)]
 _g[['dqa_grade', 'critmaj_share', 'di_share']].assign(critmaj_pct=lambda d: d.critmaj_share*100, di_pct=lambda d: d.di_share*100)[['dqa_grade', 'critmaj_pct', 'di_pct']].to_csv(OUT / 'graded_inspections_signals.csv', index=False)
 log(f"\nGraded inspections with text: {len(_g)}; OAI median Critical/Major {(_g[_g.dqa_grade=='OAI'].critmaj_share.median()*100):.1f}%; "
     f"VAI at or above it: {(_g[_g.dqa_grade=='VAI'].critmaj_share >= _g[_g.dqa_grade=='OAI'].critmaj_share.median()).sum()} of {(_g.dqa_grade=='VAI').sum()}")
+# OAI change split into inspection mix and reason-specific rates (classified inspections)
+_t = Rg.groupby(['per', 'reason'], observed=True).agg(n=('grade', 'size'), oai=('grade', lambda x: (x == 'OAI').sum())).reset_index()
+_t['rate_pct'] = (_t.oai / _t.n * 100).round(1)
+_t['mix_pct'] = (_t.n / _t.groupby('per', observed=True).n.transform('sum') * 100).round(1)
+_t.to_csv(OUT / 'oai_reason_mix.csv', index=False)
+_a = _t[_t.per == '2015-19'].set_index('reason'); _b = _t[_t.per == '2022-26'].set_index('reason')
+_ra, _rb, _ma, _mb = _a.oai / _a.n, _b.oai / _b.n, _a.n / _a.n.sum(), _b.n / _b.n.sum()
+dec = pd.DataFrame([
+    dict(id='obs_2015_19', label='Observed, 2015-19', oai_pct=round((_ra * _ma).sum() * 100, 1)),
+    dict(id='new_rates_old_mix', label='2022-26 rates, 2015-19 mix of reasons', oai_pct=round((_rb * _ma).sum() * 100, 1)),
+    dict(id='old_rates_new_mix', label='2015-19 rates, 2022-26 mix of reasons', oai_pct=round((_ra * _mb).sum() * 100, 1)),
+    dict(id='obs_2022_26', label='Observed, 2022-26', oai_pct=round((_rb * _mb).sum() * 100, 1))])
+dec.to_csv(OUT / 'oai_decomposition.csv', index=False)
+log('\nOAI decomposition (classified inspections):'); log(dec.to_string(index=False))
+log(_t.to_string(index=False))
 rec_events.reason.value_counts().rename_axis('reason').reset_index(name='events').to_csv(OUT / 'recall_reasons.csv', index=False)
 
 # ── 7. Paper figures (PDF to the paper folder, PNG preview here) ─────────────
