@@ -1,0 +1,366 @@
+"""Exploratory description of the 483 corpus for the expanded section 2.3.
+
+Written 15 December 2026. Asks how the coded findings vary by time, country,
+dosage form, drug and the facility's wider regulatory history. Description
+only: no models are fitted to outcomes and no API is called.
+
+Unit: the 604 retained inspections at 200 facilities (step00 keep == True)
+and their observations. Facility attributes:
+  country        ProPublica Rx Inspector NDC-FEI file, most common country
+  dosage profile ProPublica NDCs joined to the FDA NDC product file
+  drug           Valisure 42-drug NDCs -> ProPublica facilities
+  regulatory     Redica Data Availability tab (warning letters, import alerts),
+                 FDA recall enterprise data (drug recalls), FDA import refusals
+
+Outputs: corpus_descriptives/outputs/20261215/ (PNG figures, CSV tables, RESULTS.md)
+"""
+from __future__ import annotations
+import os
+import re
+from pathlib import Path
+os.environ.setdefault('MPLCONFIGDIR', '/private/tmp/483_matplotlib')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+HERE = Path(__file__).resolve().parent
+TA = HERE.parent
+ROOT = TA.parents[1]
+DATA = ROOT / 'Data'
+OUT = HERE / 'outputs' / '20261215'
+OUT.mkdir(parents=True, exist_ok=True)
+S00 = TA / 'step00_redica_inspections_valisure43.csv'
+S01 = TA / 'step01_redica_483_obs_llm_signals_anthropic_claudesonnet5_v2_valisure43.csv'
+PP = DATA / '19 - ProPublica/raw/ndc_fei.csv'
+NDC = DATA / '03 - FDA - NDC/product.csv'
+VAL = DATA / '08 - Valisure/raw/DoD Final 42 Drug Scores with ANDA and NDC info (2).xlsx'
+REDICA = DATA / '07 - Redica/raw/Valisure43_Sites_AllTabs_RedicaDec26.xlsx'
+RECALL = DATA / '22 - FDA - Recall/raw/Recall Data.xlsx'
+REFUSAL = DATA / '23 - FDA - Import Refusal/raw/Import Refusal Data.xlsx'
+
+BLUE, ORANGE, DARK, GRAY, LIGHT = '#24669a', '#b05c19', '#293947', '#707b84', '#c9d6e2'
+plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 8, 'axes.spines.top': False,
+                     'axes.spines.right': False, 'axes.labelcolor': DARK, 'text.color': DARK,
+                     'xtick.color': DARK, 'ytick.color': DARK, 'savefig.facecolor': 'white'})
+SYSTEMS = [('QualitySystem', 'Quality system'), ('LaboratoryControlsSystem', 'Laboratory controls'),
+           ('FacilitiesEquipmentSystem', 'Facilities & equipment'), ('ProductionSystem', 'Production'),
+           ('MaterialsSystem', 'Materials'), ('PackagingLabelingSystem', 'Packaging & labeling'),
+           ('Other', 'Other')]
+SYS_COLORS = ['#24669a', '#5b8fbf', '#9dbcd9', '#b05c19', '#d99a62', '#ecc9a5', '#bfc5ca']
+PRODUCT_SYSTEMS = {'ProductionSystem', 'LaboratoryControlsSystem', 'MaterialsSystem', 'PackagingLabelingSystem'}
+FLAGS = ['data_integrity_flag_llm', 'contamination_risk_flag_llm', 'contamination_flag_llm',
+         'investigation_flag_llm', 'patient_risk_flag_llm', 'repeat_flag_llm']
+md: list[str] = []
+
+
+def log(s=''):
+    md.append(s); print(s)
+
+
+def save(fig, name):
+    fig.savefig(OUT / f'{name}.png', dpi=180, bbox_inches='tight', pad_inches=.12)
+    plt.close(fig)
+
+
+def ndc9(x):
+    a, b = str(x).split('-')[:2]
+    return a.zfill(5) + b.zfill(4)
+
+
+# ── Inspections and observations ───────────────────────────────────────────
+ins = pd.read_csv(S00, parse_dates=['insp_date'])
+obs = pd.read_csv(S01, parse_dates=['insp_date'])
+for f in FLAGS:
+    obs[f] = obs[f].astype(str).str.lower().eq('true')
+kept = ins[ins.keep].copy()
+obs = obs.merge(kept[['fei', 'insp_date', 'dqa_grade']], on=['fei', 'insp_date'])
+assert (len(kept), kept.fei.nunique()) == (604, 200)
+obs['critmaj'] = obs.severity_tier.isin(['Critical', 'Major'])
+obs['critical'] = obs.severity_tier.eq('Critical')
+obs['product_sys'] = obs.violation_category.isin(PRODUCT_SYSTEMS)
+obs['year'] = obs.insp_date.dt.year
+
+agg = obs.groupby(['fei', 'insp_date']).agg(
+    n_obs=('obs_num', 'size'), critmaj_share=('critmaj', 'mean'), any_critical=('critical', 'max'),
+    di_share=('data_integrity_flag_llm', 'mean'), contam_risk_share=('contamination_risk_flag_llm', 'mean'),
+    product_share=('product_sys', 'mean'), n_systems=('violation_category', 'nunique')).reset_index()
+I = kept.merge(agg, on=['fei', 'insp_date'], how='left')
+I['n_obs'] = I.n_obs.fillna(0).astype(int)
+I['year'] = I.insp_date.dt.year
+I['oai'] = np.where(I.dqa_grade.isin(['NAI', 'VAI', 'OAI']), I.dqa_grade.eq('OAI'), np.nan)
+
+# ── Facility attributes ────────────────────────────────────────────────────
+pp = pd.read_csv(PP, dtype=str)
+pp['fei'] = pd.to_numeric(pp.fei, errors='coerce')
+pp = pp.dropna(subset=['fei']).assign(fei=lambda d: d.fei.astype(int))
+pp['ndc9'] = pp.ndc.map(lambda x: ndc9(x) if isinstance(x, str) and '-' in x else None)
+pp_full = pp.copy()  # all ProPublica facilities, for NDC uniqueness
+pp = pp[pp.fei.isin(kept.fei)]
+cmap = {'US': 'United States', 'IN': 'India', 'CN': 'China'}
+country = pp.groupby('fei').country.agg(lambda s: s.mode().iloc[0] if s.notna().any() else None)
+country = country.map(lambda c: cmap.get(c, 'Other') if isinstance(c, str) else None)
+
+prod = pd.read_csv(NDC, encoding='latin1', sep=None, engine='python', dtype=str)
+prod = prod[['PRODUCTNDC', 'DOSAGEFORMNAME', 'ROUTENAME', 'NONPROPRIETARYNAME']].rename(columns={'PRODUCTNDC': 'ndc'})
+pn = pp.merge(prod, on='ndc', how='left')
+form = pn.DOSAGEFORMNAME.fillna('').str.upper(); route = pn.ROUTENAME.fillna('').str.upper()
+pn['inj'] = form.str.contains('INJECT|INFUSION|FOR SOLUTION|POWDER, FOR') & route.str.contains('INTRAVEN|MUSCULAR|SUBCUTANE|INJECT|EPIDURAL|INTRATHECAL|INTRAVIT|PARENTERAL') | form.str.contains('INJECT')
+pn['oral_solid'] = route.eq('ORAL') & form.str.contains('TABLET|CAPSULE')
+pn['matched'] = pn.DOSAGEFORMNAME.notna()
+fp = pn[pn.matched].groupby('fei').agg(any_inj=('inj', 'max'), all_oral_solid=('oral_solid', 'min'),
+                                       n_products=('ndc', 'nunique'))
+fp['dosage'] = np.select([fp.any_inj, fp.all_oral_solid], ['Makes injectables', 'Oral solids only'], 'Other / mixed')
+n_anda = pp.groupby('fei').anda.nunique()
+api_site = pp.groupby('fei').api_mfr.apply(lambda s: s.eq('TRUE').any())
+
+# Valisure drugs -> facilities (facility makes at least one tested NDC of that drug)
+drug_rows = []
+for drug, d in pd.read_excel(VAL, sheet_name=None, header=None).items():
+    vals = d.astype(str).to_numpy().ravel()
+    nd = {ndc9(v) for v in vals if re.match(r'^\d{4,5}-\d{3,4}(-\d{1,2})?$', v.strip())}
+    drug_rows += [(drug.strip(), n) for n in nd]
+vd = pd.DataFrame(drug_rows, columns=['drug', 'ndc9'])
+fei_drug = vd.merge(pp[['ndc9', 'fei']].drop_duplicates(), on='ndc9')[['fei', 'drug']].drop_duplicates()
+
+# Redica: warning letters, import alerts (counts over the Redica history)
+sites = pd.read_excel(REDICA, sheet_name='Site List')[['FEI', 'Site Redica Id']]
+avail = pd.read_excel(REDICA, sheet_name='Data Availability')
+red = avail.merge(sites, on='Site Redica Id').rename(columns={'FEI': 'fei'})
+red['fei'] = pd.to_numeric(red.fei, errors='coerce')
+red = red.groupby('fei')[['Warning Letters Issued', 'Import Alerts Issued', 'FDA Inspections', '483s Issued']].max()
+
+# FDA drug recalls linked to the making facility through the NDCs in the product
+# description. The recall file's own FEI is the recalling firm, often a US
+# distributor, which credits foreign plants' recalls to US sites. Only NDCs
+# that ProPublica links to a single facility are used.
+rc_all = pd.read_excel(RECALL)
+rc_all = rc_all[rc_all['Product Type'].eq('Drugs')].copy()
+NDC_RE = re.compile(r'(\d{4,5})-(\d{3,4})-\d{1,2}')
+rc_all['ndc9'] = rc_all['Product Description'].fillna('').map(
+    lambda s: sorted({a.zfill(5) + b.zfill(4) for a, b in NDC_RE.findall(s)}))
+one = pp_full.dropna(subset=['ndc9']).groupby('ndc9').fei.nunique()
+pp_unique = pp_full[pp_full.ndc9.isin(one[one == 1].index)][['ndc9', 'fei']].drop_duplicates()
+rc = rc_all.explode('ndc9').merge(pp_unique, on='ndc9')
+rc = rc[rc.fei.isin(kept.fei)].drop(columns='ndc9')
+rc['date'] = pd.to_datetime(rc['Center Classification Date'], errors='coerce')
+firm_fei_recall = set(pd.to_numeric(rc_all['FEI Number'], errors='coerce').dropna().astype(int)) & set(kept.fei)
+REASONS = [('cGMP deviation', r'cgmp|good manufacturing'),
+           ('Sterility / microbial', r'steril|microb|bacteria|fung|mold|endotoxin|contamina'),
+           ('Impurity / carcinogen', r'impurit|nitros|ndma|ndea|nmba|benzene|carcinog'),
+           ('Potency / dissolution', r'dissolution|subpoten|superpoten|potency|assay|content uniform'),
+           ('Particulate / foreign', r'particulate|foreign|glass|metal'),
+           ('Stability / expiry', r'stabilit|expir|degrad'),
+           ('Labeling / mix-up', r'label|mix-up|mislabel|incorrect|wrong')]
+txt = rc['Reason for Recall'].fillna('').str.lower()
+rc['reason'] = np.select([txt.str.contains(p) for _, p in REASONS], [n for n, _ in REASONS], 'Other')
+rc['year'] = pd.to_datetime(rc['Center Classification Date'], errors='coerce').dt.year
+rec_events = rc.drop_duplicates(['fei', 'Event ID'])
+recf = rec_events.groupby('fei').agg(n_recall_events=('Event ID', 'nunique'),
+                                     any_class1=('Event Classification', lambda s: s.eq('Class I').any()))
+
+ir = pd.read_excel(REFUSAL, usecols=['FEI Number', 'Refused Date', 'Product Code and Description'])
+ir['fei'] = pd.to_numeric(ir['FEI Number'], errors='coerce')
+irf = ir[ir.fei.isin(kept.fei)].groupby('fei').size().rename('n_import_refusals')
+
+F = pd.DataFrame(index=pd.Index(sorted(kept.fei.unique()), name='fei'))
+F['country'] = country
+F = F.join(fp[['dosage', 'n_products']]).join(n_anda.rename('n_anda')).join(api_site.rename('api_site'))
+F = F.join(red).join(recf).join(irf)
+F['n_recall_events'] = F.n_recall_events.fillna(0).astype(int)
+F['any_class1'] = F.any_class1.astype('boolean').fillna(False).astype(bool)
+F['n_import_refusals'] = F.n_import_refusals.fillna(0).astype(int)
+fi = I.groupby('fei').agg(n_insp=('insp_date', 'size'), n_obs=('n_obs', 'sum'),
+                          critmaj_share=('critmaj_share', 'mean'), di_share=('di_share', 'mean'),
+                          ever_oai=('oai', 'max'), first=('year', 'min'), last=('year', 'max'))
+F = F.join(fi)
+F.reset_index().to_csv(OUT / 'facility_attributes.csv', index=False)
+I = I.merge(F[['country', 'dosage']].reset_index(), on='fei', how='left')
+obs = obs.merge(F[['country', 'dosage']].reset_index(), on='fei', how='left')
+
+log('# Exploratory corpus description (expanded section 2.3)\n')
+log(f'Retained inspections: {len(I)} at {I.fei.nunique()} facilities; {len(obs)} observations; '
+    f'{int(I.n_obs.eq(0).sum())} inspections with no coded observation (no 483 text).\n')
+log('## Linkage coverage (facilities, of 200)\n')
+log(f'- Country: {F.country.notna().sum()}; {F.country.value_counts().to_dict()}')
+log(f'- Dosage profile: {F.dosage.notna().sum()}; {F.dosage.value_counts().to_dict()}')
+log(f'- Valisure drug link: {fei_drug.fei.nunique()} facilities, {fei_drug.drug.nunique()} drugs')
+log(f'- Redica regulatory counts: {F["Warning Letters Issued"].notna().sum()}')
+log(f'- Recall-firm FEI link (old method, US-biased): {len(firm_fei_recall)} facilities')
+log(f'- FDA drug recalls, NDC link: {int((F.n_recall_events > 0).sum())} facilities with any recall event '
+    f'({len(rec_events)} events, {int(F.any_class1.sum())} with a Class I)')
+log(f'- Import refusals: {int((F.n_import_refusals > 0).sum())} facilities\n')
+
+
+def rate_table(df, by, order):
+    g = df.groupby(by)
+    t = pd.DataFrame({'inspections': g.size(), 'facilities': g.fei.nunique(),
+                      'obs_per_insp': g.n_obs.mean(), 'critmaj_share': g.critmaj_share.mean(),
+                      'any_critical': g.any_critical.mean(), 'di_share': g.di_share.mean(),
+                      'contam_risk_share': g.contam_risk_share.mean(), 'oai_of_graded': g.oai.mean(),
+                      'n_graded': g.oai.count()})
+    return t.reindex([o for o in order if o in t.index])
+
+
+def system_mix(df, by, order):
+    t = pd.crosstab(df[by], df.violation_category, normalize='index').reindex(columns=[k for k, _ in SYSTEMS], fill_value=0)
+    return t.reindex([o for o in order if o in t.index])
+
+
+def kw(df, by, col):
+    groups = [g[col].dropna().to_numpy() for _, g in df.groupby(by)]
+    return stats.kruskal(*groups).pvalue
+
+
+def chi(df, by, col='violation_category'):
+    return stats.chi2_contingency(pd.crosstab(df[by], df[col]))[1]
+
+
+# ── 1. Time ────────────────────────────────────────────────────────────────
+bins = [2014, 2017, 2019, 2021, 2023, 2026]
+labels = ['2015-17', '2018-19', '2020-21', '2022-23', '2024-26']
+I['period'] = pd.cut(I.year, bins, labels=labels).astype(str)
+obs['period'] = pd.cut(obs.year, bins, labels=labels).astype(str)
+Iw = I[I.n_obs > 0]
+tt = rate_table(Iw, 'period', labels)
+log('## 1. Time (inspections with 483 text)\n')
+log('```'); log(tt.round(3).to_string()); log('```')
+log(f'\nAll retained inspections per year: {I.groupby("year").size().to_dict()}')
+log(f'Critical/Major share trend: Spearman rho with year {stats.spearmanr(Iw.year, Iw.critmaj_share)[0]:.3f} '
+    f'(p={stats.spearmanr(Iw.year, Iw.critmaj_share)[1]:.3f}); DI share rho '
+    f'{stats.spearmanr(Iw.year, Iw.di_share)[0]:.3f} (p={stats.spearmanr(Iw.year, Iw.di_share)[1]:.3f}); '
+    f'system mix by period chi2 p={chi(obs, "period"):.2g}\n')
+tm = system_mix(obs, 'period', labels)
+log(tm.round(3).to_string()); tt.to_csv(OUT / 'by_period.csv')
+
+fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.1))
+yr = I.groupby('year').agg(n=('fei', 'size'), oai=('oai', 'mean'))
+wy = Iw.groupby('year').agg(cm=('critmaj_share', 'mean'), di=('di_share', 'mean'), obs=('n_obs', 'mean'))
+axes[0].bar(yr.index, yr.n, color=BLUE); axes[0].set_title('a  Retained inspections per year', loc='left', fontweight='bold')
+axes[1].plot(wy.index, wy.cm * 100, 'o-', color=BLUE, label='Critical/Major share')
+axes[1].plot(wy.index, wy.di * 100, 's-', color=ORANGE, label='Data-integrity share')
+axes[1].plot(yr.index, yr.oai * 100, '^--', color=GRAY, label='OAI, % of graded')
+axes[1].set_ylabel('%'); axes[1].legend(frameon=False, fontsize=7)
+axes[1].set_title('b  Severity, data integrity, OAI', loc='left', fontweight='bold')
+left = np.zeros(len(tm))
+for (k, lab), c in zip(SYSTEMS, SYS_COLORS):
+    axes[2].barh(tm.index, tm[k] * 100, left=left, color=c, label=lab); left += tm[k].to_numpy() * 100
+axes[2].invert_yaxis(); axes[2].set_xlabel('% of observations')
+axes[2].set_title('c  System mix by period', loc='left', fontweight='bold')
+axes[2].legend(frameon=False, fontsize=6.5, bbox_to_anchor=(1, 1), loc='upper left')
+for ax in axes[:2]:
+    ax.axvspan(2019.6, 2021.6, color=LIGHT, alpha=.4, lw=0)
+save(fig, 'fig_time')
+
+# ── 2. Country ─────────────────────────────────────────────────────────────
+corder = ['United States', 'India', 'China', 'Other']
+ct = rate_table(Iw, 'country', corder)
+log('\n## 2. Country (inspections with 483 text)\n')
+log(ct.round(3).to_string())
+log(f'\nKruskal-Wallis across countries: Critical/Major share p={kw(Iw, "country", "critmaj_share"):.3g}; '
+    f'DI share p={kw(Iw, "country", "di_share"):.3g}; obs/insp p={kw(Iw, "country", "n_obs"):.3g}; '
+    f'system mix chi2 p={chi(obs, "country"):.2g}\n')
+cm_ = system_mix(obs, 'country', corder); log(cm_.round(3).to_string()); ct.to_csv(OUT / 'by_country.csv')
+flag_c = obs.groupby('country')[FLAGS].mean().reindex(corder)
+log('\nFlag rates (observation level)\n'); log(flag_c.round(3).to_string())
+
+
+def group_figure(rt, mix, flag_t, order, name, title):
+    fig, axes = plt.subplots(1, 3, figsize=(11, 1.6 + .55 * len(order)), gridspec_kw=dict(wspace=.55))
+    left = np.zeros(len(mix))
+    for (k, lab), c in zip(SYSTEMS, SYS_COLORS):
+        axes[0].barh(mix.index, mix[k] * 100, left=left, color=c, label=lab); left += mix[k].to_numpy() * 100
+    axes[0].invert_yaxis(); axes[0].set_xlabel('% of observations')
+    axes[0].set_title('a  System mix', loc='left', fontweight='bold')
+    axes[0].legend(frameon=False, fontsize=6, ncol=2, bbox_to_anchor=(0, -.22), loc='upper left')
+    y = np.arange(len(rt)); h = .27
+    for j, (col, lab, c) in enumerate([('critmaj_share', 'Critical/Major share', BLUE),
+                                       ('di_share', 'Data-integrity share', ORANGE),
+                                       ('oai_of_graded', 'OAI, % of graded', GRAY)]):
+        axes[1].barh(y + (j - 1) * h, rt[col] * 100, h, color=c, label=lab)
+    axes[1].set_yticks(y, [f'{i}\n({int(r.inspections)} insp, {int(r.facilities)} fac)' for i, r in rt.iterrows()])
+    axes[1].invert_yaxis(); axes[1].set_xlabel('%'); axes[1].legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.22), loc='upper left')
+    axes[1].set_title('b  Severity, data integrity, OAI', loc='left', fontweight='bold')
+    fl = flag_t[['contamination_risk_flag_llm', 'investigation_flag_llm', 'repeat_flag_llm']]
+    for j, (col, lab, c) in enumerate(zip(fl.columns, ['Contamination-control risk', 'Investigation failure', 'Repeat finding'],
+                                          [BLUE, '#5b8fbf', ORANGE])):
+        axes[2].barh(y + (j - 1) * h, fl[col] * 100, h, color=c, label=lab)
+    axes[2].set_yticks(y, list(fl.index)); axes[2].invert_yaxis(); axes[2].set_xlabel('% of observations')
+    axes[2].legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.22), loc='upper left'); axes[2].set_title('c  Selected flags', loc='left', fontweight='bold')
+    fig.suptitle(title, x=.08, y=1.02, ha='left', fontsize=9, fontweight='bold')
+    save(fig, name)
+
+
+group_figure(ct, cm_, flag_c, corder, 'fig_country', 'Findings by facility country')
+
+# ── 3. Dosage profile ──────────────────────────────────────────────────────
+dorder = ['Makes injectables', 'Oral solids only', 'Other / mixed']
+dt = rate_table(Iw, 'dosage', dorder)
+log('\n## 3. Dosage profile (facility makes any injectable / only oral solids / other)\n')
+log(dt.round(3).to_string())
+log(f'\nKruskal-Wallis: Critical/Major p={kw(Iw.dropna(subset=["dosage"]), "dosage", "critmaj_share"):.3g}; '
+    f'system mix chi2 p={chi(obs.dropna(subset=["dosage"]), "dosage"):.2g}\n')
+dm = system_mix(obs, 'dosage', dorder); log(dm.round(3).to_string()); dt.to_csv(OUT / 'by_dosage.csv')
+flag_d = obs.groupby('dosage')[FLAGS].mean().reindex(dorder)
+log('\n'); log(flag_d.round(3).to_string())
+group_figure(dt, dm, flag_d, dorder, 'fig_dosage', 'Findings by facility dosage profile')
+log(f'\nCountry x dosage (facilities):\n\n{pd.crosstab(F.country, F.dosage).to_string()}')
+
+# ── 4. Drugs ───────────────────────────────────────────────────────────────
+Id = Iw.merge(fei_drug, on='fei')
+dr = Id.groupby('drug').agg(facilities=('fei', 'nunique'), inspections=('insp_date', 'size'),
+                            critmaj=('critmaj_share', 'mean'), di=('di_share', 'mean'),
+                            oai=('oai', 'mean'), injectable=('dosage', lambda s: s.eq('Makes injectables').mean()))
+dr = dr[dr.facilities >= 3].sort_values('critmaj')
+log('\n## 4. Valisure drugs (facilities making at least one tested NDC; drugs with >= 3 facilities)\n')
+log(dr.round(3).to_string()); dr.to_csv(OUT / 'by_drug.csv')
+log(f'\nFacilities per drug: median {Id.groupby("drug").fei.nunique().median():.0f}; '
+    f'drugs per facility: median {fei_drug.groupby("fei").drug.nunique().median():.0f}, '
+    f'max {fei_drug.groupby("fei").drug.nunique().max()}. Drug groups overlap: a facility counts under every drug it makes.')
+fig, ax = plt.subplots(figsize=(6.5, .2 * len(dr) + 1))
+y = np.arange(len(dr))
+ax.scatter(dr.critmaj * 100, y, s=dr.facilities * 6, color=BLUE, alpha=.8, label='Critical/Major share')
+ax.scatter(dr.oai * 100, y, s=14, marker='|', color=ORANGE, label='OAI, % of graded')
+ax.set_yticks(y, [f'{d} ({int(r.facilities)})' for d, r in dr.iterrows()], fontsize=6.5)
+ax.axvline(Iw.critmaj_share.mean() * 100, color=GRAY, ls=':', lw=.8)
+ax.set_xlabel('% (marker size = facilities)'); ax.legend(frameon=False, fontsize=7, loc='lower right')
+ax.set_title('Findings at facilities making each tested drug', loc='left', fontweight='bold')
+save(fig, 'fig_drug')
+
+# ── 5. Regulatory history ──────────────────────────────────────────────────
+F['wl'] = F['Warning Letters Issued'].fillna(0) > 0
+F['ia'] = F['Import Alerts Issued'].fillna(0) > 0
+F['recall'] = F.n_recall_events > 0
+F['refusal'] = F.n_import_refusals > 0
+log('\n## 5. Regulatory history (facility level, 200 facilities)\n')
+rows = []
+for col, lab in [('wl', 'Any warning letter (Redica)'), ('ia', 'Any import alert (Redica)'),
+                 ('recall', 'Any drug recall (NDC link)'), ('any_class1', 'Any Class I recall'),
+                 ('refusal', 'Any import refusal')]:
+    a, b = F[F[col]], F[~F[col]]
+    p_cm = stats.mannwhitneyu(a.critmaj_share.dropna(), b.critmaj_share.dropna()).pvalue if len(a) > 2 else np.nan
+    p_di = stats.mannwhitneyu(a.di_share.dropna(), b.di_share.dropna()).pvalue if len(a) > 2 else np.nan
+    rows.append(dict(event=lab, facilities=len(a), critmaj_with=a.critmaj_share.mean(), critmaj_without=b.critmaj_share.mean(),
+                     p_critmaj=p_cm, di_with=a.di_share.mean(), di_without=b.di_share.mean(), p_di=p_di,
+                     ever_oai_with=a.ever_oai.mean(), ever_oai_without=b.ever_oai.mean()))
+reg = pd.DataFrame(rows); log(reg.round(3).to_string(index=False)); reg.to_csv(OUT / 'regulatory_history.csv', index=False)
+log('\nRegulatory events by country (share of facilities):\n')
+log(F.groupby('country')[['wl', 'ia', 'recall', 'any_class1', 'refusal']].mean().round(3).to_string())
+rr = rec_events.reason.value_counts(); log(f'\nRecall reasons ({len(rec_events)} events): {rr.to_dict()}')
+log(f'Recall events by year: {rec_events.year.value_counts().sort_index().to_dict()}')
+
+fig, axes = plt.subplots(1, 2, figsize=(9.5, 2.8))
+y = np.arange(len(reg)); h = .38
+axes[0].barh(y - h / 2, reg.critmaj_with * 100, h, color=ORANGE, label='Facilities with the event')
+axes[0].barh(y + h / 2, reg.critmaj_without * 100, h, color=LIGHT, label='Without')
+axes[0].set_yticks(y, [f'{e} ({n})' for e, n in zip(reg.event, reg.facilities)]); axes[0].invert_yaxis()
+axes[0].set_xlabel('Mean Critical/Major share of findings (%)'); axes[0].legend(frameon=False, fontsize=7, loc='lower right')
+axes[0].set_title('a  Severity of 483 findings by regulatory history', loc='left', fontweight='bold')
+axes[1].barh(rr.index, rr.values, color=BLUE); axes[1].invert_yaxis(); axes[1].set_xlabel('Recall events')
+axes[1].set_title(f'b  Drug recall reasons ({int(F.recall.sum())} facilities)', loc='left', fontweight='bold')
+fig.tight_layout(); save(fig, 'fig_regulatory')
+
+(OUT / 'RESULTS.md').write_text('\n'.join(md) + '\n')
+print('Wrote', OUT)
