@@ -431,9 +431,12 @@ for lab, f in [('pooled', 'critmaj_share ~ yr'), ('reason-adjusted', 'critmaj_sh
     ci = r.conf_int().loc['yr']; trend[lab] = (r.params['yr'], ci[0], ci[1], r.pvalues['yr'], len(d_))
     log(f'Critical/Major share per year, {lab}: {r.params["yr"]*100:.2f} pp (95% CI {ci[0]*100:.2f} to {ci[1]*100:.2f}), '
         f'p={r.pvalues["yr"]:.3f}, n={len(d_)}')
+_wr = []
 for rr_ in ['Routine', 'For-cause', 'Pre-approval']:
     x = M[M.reason == rr_]; rho, pv = stats.spearmanr(x.year, x.critmaj_share)
     log(f'  within {rr_}: Spearman rho {rho:.3f}, p={pv:.3f}, n={len(x)}')
+    _wr.append(dict(reason=rr_, rho=round(rho, 3), p=round(pv, 3), n=len(x)))
+pd.DataFrame(_wr).to_csv(OUT / 'severity_trend_by_reason.csv', index=False)
 for lab, f in [('DI share, reason-adjusted', 'di_share ~ yr + C(reason)'), ('obs per inspection, reason-adjusted', 'n_obs ~ yr + C(reason)')]:
     r = smf.ols(f, Mm).fit(cov_type='cluster', cov_kwds={'groups': Mm.fei})
     log(f'{lab}: {r.params["yr"]:.4f} per year, p={r.pvalues["yr"]:.3f}')
@@ -526,19 +529,26 @@ ratev = {(r.per, r.reason): r.rate_pct for r in _t.itertuples()}
 allv = {p_: (Rg[Rg.per == p_].grade == 'OAI').mean() * 100 for p_ in ['2015-19', '2022-26']}
 paired(axB, mixv, '% of classified inspections', 'b  Mix of inspection reasons', lambda v: f'{v:.0f}%')
 paired(axC, ratev, '% of that kind ending in OAI', 'c  OAI rate by inspection reason', lambda v: f'{v:.1f}%', top_all=allv, legend_loc='upper right')
-x = np.arange(3); w = .26
-for j, (lab, c) in enumerate([('Routine', BLUE), ('For-cause', ORANGE), ('Pre-approval', '#9dbcd9')]):
+_wrp = {r['reason']: r['p'] for r in _wr}
+_lab = []
+for lab, c in [('Routine', BLUE), ('For-cause', ORANGE), ('Pre-approval', '#9dbcd9')]:
     sub = M[M.reason == lab]
-    g_ = sub.groupby('per', observed=True).critmaj_share.mean().reindex(PER[1]) * 100
-    n_ = sub.groupby('per', observed=True).size().reindex(PER[1])
-    g_[n_ < 5] = np.nan
-    axD.bar(x + (j - 1) * w, g_, w, color=c, label=lab)
-    for xi, (v, n) in enumerate(zip(g_, n_)):
-        if not np.isnan(v):
-            axD.text(xi + (j - 1) * w, v + .8, f'{int(n)}', ha='center', fontsize=5.5, color=GRAY)
-axD.set_xticks(x, PER[1]); axD.set_ylabel('Critical/Major share of findings (%)')
-axD.legend(frameon=False, fontsize=7, loc='upper left', ncol=3, bbox_to_anchor=(0, -.12))
-axD.set_title('d  Severity of 483 findings by reason', loc='left', fontweight='bold')
+    g_ = sub.groupby('per', observed=True).critmaj_share.mean().reindex(['2015-19', '2022-26']) * 100
+    axD.plot([0, 1], g_.values, '-o', color=c, lw=2.2, ms=6, label=lab)
+    _lab.append((g_.values[0], g_.values[1], lab, c))
+for side in (0, 1):  # dodge labels that sit close together
+    pos = sorted([(v[side], i) for i, v in enumerate(_lab)]); placed = {}
+    last = -99
+    for v, i in pos:
+        yy = max(v, last + 2.6); placed[i] = yy; last = yy
+    for i, (v0, v1, lab, c) in enumerate(_lab):
+        v = (v0, v1)[side]
+        txt = f'{v:.0f}%' if side == 0 else f'{v:.0f}%   {lab}, p = {_wrp[lab]:.3f}'.replace('p = 0.', 'p = .')
+        axD.text(-0.06 if side == 0 else 1.06, placed[i], txt, ha='right' if side == 0 else 'left', va='center', fontsize=7, color=DARK)
+axD.set_xlim(-0.35, 2.1); axD.set_ylim(40, 70)
+axD.set_xticks([0, 1], ['2015-19', '2022-26']); axD.set_yticks([])
+axD.spines['left'].set_visible(False); axD.spines['bottom'].set_visible(False); axD.tick_params(axis='x', length=0)
+axD.set_title('d  Critical/Major share of findings by reason', loc='left', fontweight='bold')
 save_paper(fig, 'figure_inspection_trends')
 
 fig, axes = plt.subplots(2, 3, figsize=(11, 5.6), gridspec_kw=dict(wspace=.55, hspace=.45))
