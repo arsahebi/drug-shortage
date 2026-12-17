@@ -162,3 +162,28 @@ desc = (f'Inspections {len(I)} at {I.fei.nunique()} facilities, {I.insp_date.min
         f'recall export through {export_end.date()}; linked recall events at these facilities {rc["Event ID"].nunique()}.')
 (OUT / 'RESULTS.md').write_text('# Matched recall test\n\n' + desc + '\n\n```\n' + res.to_string(index=False) + '\n```\n')
 print(desc); print(res.to_string(index=False))
+
+
+# Post hoc (added after the prespecified results above were seen) -------------
+# Does data integrity add to the FDA label? (a) OAI and DI together among
+# classified inspections; (b) DI among VAI inspections only.
+post = []
+dg = I.dropna(subset=['oai']).assign(x10=lambda d: d.di * 10)
+r = smf.logit('post_gmp_pot ~ x10 + oai + pre_gmp_pot + yr + C(reason)', dg).fit(disp=0, cov_type='cluster', cov_kwds={'groups': dg.fei})
+for k, lab in [('x10', 'Data integrity share (per 10 pts), adjusted for OAI'), ('oai', 'FDA OAI, adjusted for data integrity')]:
+    lo, hi = np.exp(r.conf_int().loc[k])
+    post.append(dict(analysis=lab, sample='classified', odds_ratio=round(np.exp(r.params[k]), 2), lo=round(lo, 2), hi=round(hi, 2), p=round(r.pvalues[k], 4), inspections=len(dg)))
+dv = I[I.dqa_grade.eq('VAI')].assign(x10=lambda d: d.di * 10)
+r = smf.logit('post_gmp_pot ~ x10 + pre_gmp_pot + yr + C(reason)', dv).fit(disp=0, cov_type='cluster', cov_kwds={'groups': dv.fei})
+lo, hi = np.exp(r.conf_int().loc['x10'])
+post.append(dict(analysis='Data integrity share (per 10 pts), VAI inspections only', sample='VAI', odds_ratio=round(np.exp(r.params['x10']), 2),
+                 lo=round(lo, 2), hi=round(hi, 2), p=round(r.pvalues['x10'], 4), inspections=len(dv)))
+dv = dv.assign(di_any=(dv.di > 0).astype(int))
+post.append(dict(analysis='VAI with vs without any data-integrity finding: recall rate', sample='VAI',
+                 odds_ratio=np.nan, lo=round(dv[dv.di_any == 1].post_gmp_pot.mean() * 100, 1), hi=round(dv[dv.di_any == 0].post_gmp_pot.mean() * 100, 1),
+                 p=np.nan, inspections=len(dv)))
+post = pd.DataFrame(post)
+post.to_csv(OUT / 'posthoc_di_beyond_label.csv', index=False)
+with open(OUT / 'RESULTS.md', 'a') as fh:
+    fh.write('\n## Post hoc: does data integrity add to the FDA label?\n\n(lo/hi in the last row are recall rates % with and without a DI finding)\n\n```\n' + post.to_string(index=False) + '\n```\n')
+print(post.to_string(index=False))
