@@ -441,6 +441,21 @@ for lab, f in [('DI share, reason-adjusted', 'di_share ~ yr + C(reason)'), ('obs
     r = smf.ols(f, Mm).fit(cov_type='cluster', cov_kwds={'groups': Mm.fei})
     log(f'{lab}: {r.params["yr"]:.4f} per year, p={r.pvalues["yr"]:.3f}')
 
+# Did FDA's threshold for OAI change? Same narrative severity and reason, before vs after COVID
+_T = I[I.dqa_grade.isin(['NAI', 'VAI', 'OAI']) & (I.n_obs > 0)].merge(
+    R[['fei', 'date', 'reason']].rename(columns={'date': 'insp_date'}), on=['fei', 'insp_date'], how='left')
+_T['reason'] = _T.reason.fillna('Other'); _T['oai'] = _T.dqa_grade.eq('OAI').astype(int)
+_T = _T[(_T.year <= 2019) | (_T.year >= 2022)].assign(post=lambda d: (d.year >= 2022).astype(int), cm10=lambda d: d.critmaj_share * 10)
+_thr = []
+for lab, f in [('unadjusted for reason', 'oai ~ cm10 + post'), ('adjusted for reason', 'oai ~ cm10 + post + C(reason)')]:
+    r = smf.logit(f, _T).fit(disp=0, cov_type='cluster', cov_kwds={'groups': _T.fei})
+    lo, hi = np.exp(r.conf_int().loc['post'])
+    _thr.append(dict(model=lab, post_or=round(np.exp(r.params['post']), 2), lo=round(lo, 2), hi=round(hi, 2), p=round(r.pvalues['post'], 3),
+                     per10pt_or=round(np.exp(r.params['cm10']), 2), n=len(_T)))
+    log(f'OAI threshold check, {lab}: post-COVID OR {np.exp(r.params["post"]):.2f} ({lo:.2f}-{hi:.2f}), p={r.pvalues["post"]:.3f}; '
+        f'OR per 10 pts Critical/Major {np.exp(r.params["cm10"]):.2f}; n={len(_T)}')
+pd.DataFrame(_thr).to_csv(OUT / 'oai_threshold_check.csv', index=False)
+
 # Country and dosage, adjusted for each other, reason and year (inspection level)
 Mc = Mm.dropna(subset=['country', 'dosage'])
 adj_rows = []
