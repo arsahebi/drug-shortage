@@ -500,6 +500,28 @@ for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
 pd.DataFrame(_wv).to_csv(OUT / 'within_vai_differences.csv', index=False)
 log(f'\nWithin VAI only (n={len(_V)}):'); log(pd.DataFrame(_wv).to_string(index=False))
 
+# Signal profiles by country and dosage form within the same FDA label (VAI, OAI)
+PROFILE = [('critmaj', 'Critical/Major'), ('data_integrity_flag_llm', 'Data Integrity'), ('contamination_risk_flag_llm', 'Contamination-Control Risk'),
+           ('contamination_flag_llm', 'Confirmed Contamination'), ('investigation_flag_llm', 'Investigation Failure'),
+           ('sys_lab', 'Laboratory Controls'), ('sys_fac', 'Facilities and Equipment'), ('sys_qs', 'Quality System')]
+_o = obs.assign(sys_lab=obs.violation_category.eq('LaboratoryControlsSystem'), sys_fac=obs.violation_category.eq('FacilitiesEquipmentSystem'),
+                sys_qs=obs.violation_category.eq('QualitySystem'))
+_pi = _o.groupby(['fei', 'insp_date'])[[k for k, _ in PROFILE]].mean().reset_index()
+_pi = _pi.merge(kept[['fei', 'insp_date', 'dqa_grade']], on=['fei', 'insp_date']).merge(F[['country', 'dosage']].reset_index(), on='fei')
+_prof = []
+for grade in ['VAI', 'OAI']:
+    g = _pi[_pi.dqa_grade == grade]
+    base = {lab: g[k].mean() * 100 for k, lab in PROFILE}
+    for dim in ['country', 'dosage']:
+        for grp, gg in g.dropna(subset=[dim]).groupby(dim):
+            for k, lab in PROFILE:
+                _prof.append(dict(grade=grade, dimension=dim, group=grp, signal=lab, pct=round(gg[k].mean() * 100, 1),
+                                  label_avg=round(base[lab], 1), n=len(gg), facilities=gg.fei.nunique()))
+_prof = pd.DataFrame(_prof)
+_prof.to_csv(OUT / 'profiles_within_label.csv', index=False)
+log('\nSignal profiles within the same FDA label (percent of findings, inspection means):')
+log(_prof.pivot_table(index=['grade', 'dimension', 'group', 'n'], columns='signal', values='pct').round(1).to_string())
+
 # Tables for the meeting dashboard (aggregates only)
 pd.DataFrame(adj_rows).to_csv(OUT / 'adjusted_differences.csv', index=False)
 pd.DataFrame([dict(model=k, pp_per_year=v[0]*100, lo_pp=v[1]*100, hi_pp=v[2]*100, p=v[3], n=v[4]) for k, v in trend.items()]).to_csv(OUT / 'severity_trend_models.csv', index=False)
@@ -596,32 +618,52 @@ axD.spines['left'].set_visible(False); axD.spines['bottom'].set_visible(False); 
 axD.set_title('d  Critical/Major share of findings by reason', loc='left', fontweight='bold')
 save_paper(fig, 'figure_inspection_trends')
 
-fig, axes = plt.subplots(2, 3, figsize=(11, 5.6), gridspec_kw=dict(wspace=.55, hspace=.45))
-for row, (rt, mix_, fl, lab) in enumerate([(ct, cm_, flag_c, 'Facility country'), (dt, dm, flag_d, 'Dosage forms made')]):
-    a0, a1, a2 = axes[row]
-    left = np.zeros(len(mix_))
-    for (k, l_), c in zip(SYSTEMS, SYS_COLORS):
-        a0.barh(mix_.index, mix_[k] * 100, left=left, color=c, label=l_); left += mix_[k].to_numpy() * 100
-    a0.invert_yaxis(); a0.set_xlim(0, 100)
-    y = np.arange(len(rt)); h = .27
-    for j, (col, l_, c) in enumerate([('critmaj_share', 'Critical/Major share', BLUE), ('di_share', 'Data-integrity share', ORANGE),
-                                       ('oai_of_graded', 'OAI, % of graded', GRAY)]):
-        a1.barh(y + (j - 1) * h, rt[col] * 100, h, color=c, label=l_)
-    a1.set_yticks(y, [f'{i}\n({int(r.inspections)} insp., {int(r.facilities)} fac.)' for i, r in rt.iterrows()], fontsize=7)
-    a1.invert_yaxis()
-    f_ = fl[['contamination_risk_flag_llm', 'investigation_flag_llm']]
-    for j, (col, l_, c) in enumerate(zip(f_.columns, ['Contamination-control risk', 'Investigation failure'], [BLUE, ORANGE])):
-        a2.barh(np.arange(len(f_)) + (j - .5) * h, f_[col] * 100, h, color=c, label=l_)
-    a2.set_yticks(np.arange(len(f_)), list(f_.index)); a2.invert_yaxis()
-    p_ = 'abc' if row == 0 else 'def'
-    a0.set_title(f'{p_[0]}  {lab}: system mix', loc='left', fontweight='bold')
-    a1.set_title(f'{p_[1]}  Severity, data integrity, OAI', loc='left', fontweight='bold')
-    a2.set_title(f'{p_[2]}  Selected flags', loc='left', fontweight='bold')
-    if row == 1:
-        a0.set_xlabel('% of observations'); a1.set_xlabel('% (inspection mean)'); a2.set_xlabel('% of observations')
-        a0.legend(frameon=False, fontsize=6, ncol=2, bbox_to_anchor=(0, -.25), loc='upper left')
-        a1.legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.25), loc='upper left')
-        a2.legend(frameon=False, fontsize=6, bbox_to_anchor=(0, -.25), loc='upper left')
+import matplotlib.colors as mcolors
+GROUPS = [('country', 'United States', 'United States'), ('country', 'India', 'India'), ('country', 'China', 'China'), ('country', 'Other', 'Other countries'),
+          ('dosage', 'Makes injectables', 'Makes injectables'), ('dosage', 'Oral solids only', 'Oral solids only'), ('dosage', 'Other / mixed', 'Other or mixed')]
+fig = plt.figure(figsize=(10.5, 10.2))
+gs = fig.add_gridspec(3, 1, height_ratios=[2.3, 3, 3], hspace=.55)
+axA = fig.add_subplot(gs[0]); axB = fig.add_subplot(gs[1]); axC = fig.add_subplot(gs[2])
+ylab = [lab for _, _, lab in GROUPS]; y = np.arange(len(GROUPS))
+GCOL = {'NAI': '#c9d6e2', 'VAI': '#7fa3c4', 'OAI': ORANGE}
+for i, (dim, grp, lab) in enumerate(GROUPS):
+    r = _gm[(_gm.dimension == dim) & (_gm.group == grp)].iloc[0]; left = 0
+    for gname, col in [('NAI', 'nai_pct'), ('VAI', 'vai_pct'), ('OAI', 'oai_pct')]:
+        axA.barh(i, r[col], left=left, color=GCOL[gname], height=.7, label=gname if i == 0 else None)
+        if r[col] >= 6: axA.text(left + r[col] / 2, i, f'{r[col]:.0f}%', ha='center', va='center', fontsize=7, color='white' if gname == 'OAI' else DARK)
+        left += r[col]
+    axA.text(101, i, f'n = {int(r.n)}', va='center', fontsize=6.5, color=GRAY)
+axA.set_yticks(y, ylab); axA.invert_yaxis(); axA.set_xlim(0, 100); axA.axhline(3.5, color=GRAY, lw=.6)
+axA.set_xlabel('% of classified FDA inspections'); axA.legend(frameon=False, fontsize=7, ncol=3, loc='lower right', bbox_to_anchor=(1, 1.0))
+axA.set_title('a  FDA classification by facility country and dosage form', loc='left', fontweight='bold', pad=14)
+sigs = [lab for _, lab in PROFILE]
+norm = mcolors.TwoSlopeNorm(vmin=-20, vcenter=0, vmax=20)
+cmap = mcolors.LinearSegmentedColormap.from_list('d', ['#24669a', '#f4f6f8', '#b05c19'])
+for ax, grade, letter in [(axB, 'VAI', 'b'), (axC, 'OAI', 'c')]:
+    sub = _prof[_prof.grade == grade]
+    mat = np.full((len(GROUPS), len(sigs)), np.nan); txt = [[''] * len(sigs) for _ in GROUPS]; small = []
+    for i, (dim, grp, lab) in enumerate(GROUPS):
+        rows = sub[(sub.dimension == dim) & (sub.group == grp)]
+        if rows.empty: continue
+        nn = int(rows.n.iloc[0])
+        for j, sg in enumerate(sigs):
+            rr = rows[rows.signal == sg].iloc[0]
+            mat[i, j] = rr.pct - rr.label_avg if nn >= 10 else np.nan
+            txt[i][j] = f'{rr.pct:.0f}'
+        ylab_i = f'{lab} ({nn})'
+        if nn < 10: small.append(i)
+        ax.text(-0.6, i, ylab_i, ha='right', va='center', fontsize=7.5, color=GRAY if nn < 10 else DARK)
+    ax.imshow(np.ma.masked_invalid(mat), cmap=cmap, norm=norm, aspect='auto')
+    for i in range(len(GROUPS)):
+        for j in range(len(sigs)):
+            if txt[i][j]: ax.text(j, i, txt[i][j], ha='center', va='center', fontsize=7, color=GRAY if i in small else DARK)
+    ax.set_xticks(range(len(sigs)), [s_.replace(' ', '\n', 1) for s_ in sigs], fontsize=7); ax.xaxis.tick_top()
+    ax.set_yticks([]); ax.axhline(3.5, color='white', lw=2)
+    for sp in ax.spines.values(): sp.set_visible(False)
+    ax.tick_params(length=0)
+    ax.set_title(f'{letter}  Inside {grade} inspections: % of findings with each label (color = above or below the {grade} average)',
+                 loc='left', fontweight='bold', pad=30, fontsize=8.5)
+fig.text(0.98, 0.02, 'Groups with fewer than 10 inspections in grey and not colored. Numbers in brackets are inspections.', ha='right', fontsize=6.5, color=GRAY)
 save_paper(fig, 'figure_country_dosage')
 
 (OUT / 'RESULTS.md').write_text('\n'.join(md) + '\n')
