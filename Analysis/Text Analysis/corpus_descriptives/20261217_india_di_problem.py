@@ -115,3 +115,24 @@ plain.to_csv(OUT / 'following_recalls_plain.csv', index=False)
 with open(OUT / 'RESULTS.md', 'a') as fh:
     fh.write('\n## Specificity and mechanism checks\n\n```\n' + kinds.to_string(index=False) + '\n\n' + anyr.to_string(index=False) + '\n\n' + plain.to_string(index=False) + '\n```\n')
 print(kinds.to_string(index=False)); print(anyr.to_string(index=False)); print(plain.to_string(index=False))
+
+
+# Added 17 Dec (dashboard review): recalls for other reasons only ------------
+# "Any recall" contains the quality recalls, so it always sits above them. The
+# cleaner specificity check is a recall for a non-quality reason (contamination,
+# sterility, labeling, other), which does not overlap the quality outcome.
+QUAL = ['cGMP deviation', 'Potency / dissolution']
+oth = rc[~rc.reason.isin(QUAL)]
+W['post_other'] = [int(len(oth[(oth.fei == f) & (oth.date > d) & (oth.date <= d + WIN)]) > 0) for f, d in zip(W.fei, W.insp_date)]
+WW = W[W.country.isin(['India', 'United States'])]
+ok = (WW.groupby(['country', 'di_kind']).agg(inspections=('post_gmp_pot', 'size'), quality_pct=('post_gmp_pot', 'mean'), other_pct=('post_other', 'mean')).reset_index())
+oa = (WW.groupby(['country', 'di_any']).agg(inspections=('post_gmp_pot', 'size'), quality_pct=('post_gmp_pot', 'mean'), other_pct=('post_other', 'mean')).reset_index())
+for t in (ok, oa):
+    t[['quality_pct', 'other_pct']] = (t[['quality_pct', 'other_pct']] * 100).round(1)
+ok['key'] = ok.country + '|' + ok.di_kind
+oa['key'] = oa.country + '|' + oa.di_any.astype(str)
+ok.to_csv(OUT / 'quality_vs_other_by_kind.csv', index=False)
+oa.to_csv(OUT / 'quality_vs_other_by_di.csv', index=False)
+with open(OUT / 'RESULTS.md', 'a') as fh:
+    fh.write('\n## Quality recalls vs recalls for other reasons only\n\n```\n' + ok.to_string(index=False) + '\n\n' + oa.to_string(index=False) + '\n```\n')
+print(ok.to_string(index=False)); print(oa.to_string(index=False))
