@@ -88,3 +88,30 @@ summary.to_csv(OUT / 'summary.csv', index=False)
 (OUT / 'RESULTS.md').write_text('# Data integrity at Indian VAI plants (post hoc)\n\n```\n' + rates.to_string(index=False) + '\n\n' + mods.to_string(index=False)
                                 + '\n\n' + th.to_string(index=False) + '\n\n' + reasons.to_string(index=False) + '\n\n' + summary.to_string(index=False) + '\n```\n')
 print(rates.to_string(index=False)); print(mods.to_string(index=False)); print(th.to_string(index=False)); print(summary.to_string(index=False))
+
+
+# Added 17 Dec after review questions: specificity and mechanism checks --------
+# (a) recalls of any reason; (b) DI findings about test results vs other DI;
+# (c) breakdown of following recall reasons in plain categories.
+V['post_all'] = [int(len(rc[(rc.fei == f) & (rc.date > d) & (rc.date <= d + WIN)]) > 0) for f, d in zip(V.fei, V.insp_date)]
+di['test_related'] = di.obs_text_clean.fillna('').str.lower().str.contains(r'out[- ]of[- ]specification|\boos\b|dissolution|assay|potency')
+tr = di.groupby(['fei', 'insp_date']).test_related.max().reset_index()
+W = V.merge(tr, on=['fei', 'insp_date'], how='left')
+W['di_kind'] = np.select([W.di_any.eq(0), W.test_related.eq(True)], ['No data-integrity finding', 'Data integrity: about test results'], 'Data integrity: other kinds')
+kinds = (W[W.country.isin(['India', 'United States'])].groupby(['country', 'di_kind'])
+         .agg(inspections=('post_gmp_pot', 'size'), plants=('fei', 'nunique'), matched_pct=('post_gmp_pot', 'mean'), any_recall_pct=('post_all', 'mean')).reset_index())
+kinds[['matched_pct', 'any_recall_pct']] = (kinds[['matched_pct', 'any_recall_pct']] * 100).round(1)
+kinds['key'] = kinds.country + '|' + kinds.di_kind
+anyr = V[V.country.isin(['India', 'United States'])].groupby(['country', 'di_any']).post_all.mean().mul(100).round(1).reset_index(name='any_recall_pct')
+anyr['key'] = anyr.country + '|' + anyr.di_any.astype(str)
+t_ = fol['Reason for Recall'].str.lower()
+plain = pd.Series(np.select([t_.str.contains('dissolution'), t_.str.contains('subpoten|superpoten|assay|potency|content uniform'), t_.str.contains('cgmp')],
+                            ['Failed dissolution', 'Wrong strength (too weak, too strong or failed assay)', 'Other manufacturing-practice problem'], 'Other'))
+plain = plain.value_counts().rename_axis('reason').reset_index(name='events')
+plain['stability_mentions'] = int(t_.str.contains('stabil|shelf|expir').sum())
+kinds.to_csv(OUT / 'di_kind_recall.csv', index=False)
+anyr.to_csv(OUT / 'any_recall_rates.csv', index=False)
+plain.to_csv(OUT / 'following_recalls_plain.csv', index=False)
+with open(OUT / 'RESULTS.md', 'a') as fh:
+    fh.write('\n## Specificity and mechanism checks\n\n```\n' + kinds.to_string(index=False) + '\n\n' + anyr.to_string(index=False) + '\n\n' + plain.to_string(index=False) + '\n```\n')
+print(kinds.to_string(index=False)); print(anyr.to_string(index=False)); print(plain.to_string(index=False))
