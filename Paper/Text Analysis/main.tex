@@ -72,7 +72,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-\added{Form 483 narratives record what FDA investigators found at drug-manufacturing facilities, but they have rarely been analyzed at scale. We used a large language model to code 2,910 observations from 687 inspections, 2015--2026, at 203 facilities making 42 widely used generic drugs.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. \added{At these facilities, the share of classified inspections that FDA rated Official Action Indicated (OAI) rose from 6.5\% in 2015--2019 to 15.7\% in 2022--2026. The rise followed a shift toward for-cause inspections; routine inspections were rated OAI at about 5\% in both periods. Within FDA classifications, 89 of 385 Voluntary Action Indicated (VAI) inspections had a Critical-or-Major share at least as high as the OAI median. Inspections with the same classification also recorded different kinds of problems. Among VAI inspections, Indian facilities had more laboratory-control and data-integrity findings than US facilities, although their OAI rates were not clearly higher. Among OAI inspections, facilities making only oral solids were cited mainly for data integrity and injectable makers mainly for contamination control. In an exploratory link to patient outcomes, product-system text discriminated increases in product-defect adverse-event reports (area under the curve 0.63 across 179 inspections; 0.61 at 42 facilities not used in model development), whereas FDA classification did not (0.47). Inspection narratives give a view of manufacturing quality that classifications alone miss.}
+\added{Form 483 narratives record what FDA investigators found at drug-manufacturing facilities, but they have rarely been analyzed at scale. We used a large language model to code 2,910 observations from 687 inspections, 2015--2026, at 203 facilities making 42 widely used generic drugs.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. \added{At these facilities, the share of classified inspections that FDA rated Official Action Indicated (OAI) rose from 6.5\% in 2015--2019 to 15.7\% in 2022--2026. The rise followed a shift toward for-cause inspections; routine inspections were rated OAI at about 5\% in both periods. Within FDA classifications, 89 of 385 Voluntary Action Indicated (VAI) inspections had a Critical-or-Major share at least as high as the OAI median. Inspections with the same classification also recorded different kinds of problems. Among VAI inspections, Indian facilities had more laboratory-control and data-integrity findings than US facilities, although their OAI rates were not clearly higher. Among OAI inspections, facilities making only oral solids were cited mainly for data integrity and injectable makers mainly for contamination control. Data-integrity findings were followed within two years by the matching kind of recall, also after accounting for FDA classification. In an exploratory link to patient outcomes, product-system text discriminated increases in product-defect adverse-event reports (area under the curve 0.63 across 179 inspections; 0.61 at 42 facilities not used in model development), whereas FDA classification did not (0.47). Inspection narratives give a view of manufacturing quality that classifications alone miss.}
 \end{abstract}
 
 \section{Introduction}
@@ -455,6 +455,29 @@ maker mostly contamination-control failures. Indian facilities'
 findings in OAI inspections were also more often Critical or Major than
 US facilities' (20.4 points, 10.2 to 30.6). The OAI comparisons rest on
 70 inspections.
+
+We then asked whether the kind of finding is followed by the matching
+kind of problem. FDA recall records state a reason, so each finding type
+can be paired with the recall it should precede. Before running the test
+we fixed four pairs: contamination-control risk and confirmed
+contamination with sterility, microbial or particulate recalls;
+laboratory-control findings with potency, dissolution or stability
+recalls; and data-integrity findings with recalls for deviations from
+current good manufacturing practice or for potency and dissolution. The
+outcome was any such recall at the facility within two years of the
+inspection, among 501 inspections at 186 facilities through December
+2024, adjusting for the same kind of recall in the two years before,
+inspection year and inspection reason. Data-integrity findings predicted
+the matching recalls (odds ratio 1.14 per 10 percentage points, 95\% CI
+1.05 to 1.24; Holm-adjusted $p=0.009$) but not sterility or particulate
+recalls (0.91, 0.78 to 1.06). The other three pairs did not hold
+(confirmed contamination 1.13, 0.98 to 1.30; contamination-control risk
+0.99; laboratory controls 1.06). OAI classification also predicted these
+recalls, as expected when classification leads to enforcement, but
+data-integrity findings added to it: with OAI in the model the odds ratio
+was 1.12 (1.02 to 1.22; $p=0.022$). In a post hoc comparison among VAI
+inspections, 20.3\% of those with any data-integrity finding were
+followed by a matching recall, against 10.1\% of those without.
 At oral-solid facilities, a larger share of findings concerned laboratory
 controls and failed investigations (37\% of observations flagged for
 investigation failure, against 28\% at injectable makers). Sterile
@@ -826,10 +849,11 @@ of an earlier inspection. Recalls were linked only through product codes
 that belong to a single facility, which undercounts recalls of products
 made at several sites. The rise in coded severity cannot be separated from changes in how
 investigators write observations. Finally, the descriptive differences
-show what kind of problems investigators recorded, not that those problems
-harmed patients: apart from the exploratory product-defect comparison,
-we have not shown that a given type of finding, such as data integrity,
-is followed by worse product quality or patient outcomes.}
+show what kind of problems investigators recorded. Of the four
+prespecified matches between finding types and recall reasons, only data
+integrity held, and laboratory testing could not assess microbial or
+data problems. Whether these findings precede harm to patients remains
+untested beyond the exploratory product-defect comparison.}
 
 The study compared the LLM-derived inspection signals with FDA's three
 classifications, but did not test their added predictive value over

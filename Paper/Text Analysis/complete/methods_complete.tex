@@ -345,6 +345,24 @@ reason and, separately, facility fixed effects, and with standard errors
 clustered by facility. Country and dosage-form differences were estimated
 jointly, adjusted for inspection reason and year.}
 
+\added{\subsection{Matched recall test}
+The plan was committed before the test was first run (repository commit
+b78368e). The unit was a retained inspection with coded narrative dated
+from January 2015 to 9 December 2024, leaving two years of follow-up in
+the FDA recall export (last classification 9 December 2026). Drug recalls
+were linked to the making facility through the National Drug Codes in the
+product description, using only codes that ProPublica Rx Inspector links
+to a single facility, and grouped by reason using keyword rules. For each
+inspection the exposure was the share of its findings with a given label
+(per 10 percentage points) and the outcome was any recall of the matching
+kind at the facility classified within 730 days after the inspection.
+Logistic models adjusted for a recall of the same kind in the 730 days
+before, inspection year and inspection reason, with standard errors
+clustered by facility. Holm correction was applied across the four
+prespecified pairs, each also tested against an unmatched recall kind.
+Models with OAI classification and the VAI-only comparison were added
+after the prespecified results were seen.}
+
 \subsection{Statistics and reproducibility}
 
 The grade comparison uses the \added{481} inspections with a known grade.
