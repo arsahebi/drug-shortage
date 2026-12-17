@@ -522,6 +522,32 @@ _prof.to_csv(OUT / 'profiles_within_label.csv', index=False)
 log('\nSignal profiles within the same FDA label (percent of findings, inspection means):')
 log(_prof.pivot_table(index=['grade', 'dimension', 'group', 'n'], columns='signal', values='pct').round(1).to_string())
 
+# Adjusted within-label differences for all eight profile signals, with false-discovery control
+from statsmodels.stats.multitest import multipletests
+_pr = _pi.merge(R[['fei', 'date', 'reason']].rename(columns={'date': 'insp_date'}), on=['fei', 'insp_date'], how='left')
+_pr['reason'] = _pr.reason.fillna('Other'); _pr['yr'] = _pr.insp_date.dt.year - 2015
+_wl = []
+for grade in ['VAI', 'OAI']:
+    d_ = _pr[_pr.dqa_grade == grade].dropna(subset=['country', 'dosage'])
+    for k, lab in PROFILE:
+        r = smf.ols(f'{k} ~ C(country, Treatment("United States")) + C(dosage, Treatment("Oral solids only")) + C(reason) + yr', d_.assign(**{k: d_[k].astype(float)})).fit(
+            cov_type='cluster', cov_kwds={'groups': d_.fei})
+        for i in r.params.index:
+            if 'country' in i or 'dosage' in i:
+                lo, hi = r.conf_int().loc[i]; grp = i.split('[T.')[1].rstrip(']')
+                ref = 'US plants' if 'country' in i else 'oral-solid plants'
+                _wl.append(dict(grade=grade, group=grp, reference=ref, signal=lab, diff_pp=round(r.params[i] * 100, 1),
+                                lo_pp=round(lo * 100, 1), hi_pp=round(hi * 100, 1), p=r.pvalues[i], n=len(d_)))
+_wl = pd.DataFrame(_wl)
+_wl['q'] = np.nan
+for grade in ['VAI', 'OAI']:
+    m_ = _wl.grade == grade
+    _wl.loc[m_, 'q'] = multipletests(_wl.loc[m_, 'p'], method='fdr_bh')[1]
+_wl['p'] = _wl.p.round(4); _wl['q'] = _wl.q.round(4)
+_wl.to_csv(OUT / 'within_label_differences.csv', index=False)
+log('\nWithin-label adjusted differences, FDR q < 0.10:')
+log(_wl[_wl.q < 0.10].sort_values(['grade', 'group', 'q']).to_string(index=False))
+
 # Tables for the meeting dashboard (aggregates only)
 pd.DataFrame(adj_rows).to_csv(OUT / 'adjusted_differences.csv', index=False)
 pd.DataFrame([dict(model=k, pp_per_year=v[0]*100, lo_pp=v[1]*100, hi_pp=v[2]*100, p=v[3], n=v[4]) for k, v in trend.items()]).to_csv(OUT / 'severity_trend_models.csv', index=False)
@@ -621,8 +647,8 @@ save_paper(fig, 'figure_inspection_trends')
 import matplotlib.colors as mcolors
 GROUPS = [('country', 'United States', 'United States'), ('country', 'India', 'India'), ('country', 'China', 'China'), ('country', 'Other', 'Other countries'),
           ('dosage', 'Makes injectables', 'Makes injectables'), ('dosage', 'Oral solids only', 'Oral solids only'), ('dosage', 'Other / mixed', 'Other or mixed')]
-fig = plt.figure(figsize=(10.5, 10.2))
-gs = fig.add_gridspec(3, 1, height_ratios=[2.3, 3, 3], hspace=.55)
+fig = plt.figure(figsize=(9.5, 10.2))
+gs = fig.add_gridspec(3, 1, height_ratios=[2.3, 3.6, 2.6], hspace=.5)
 axA = fig.add_subplot(gs[0]); axB = fig.add_subplot(gs[1]); axC = fig.add_subplot(gs[2])
 ylab = [lab for _, _, lab in GROUPS]; y = np.arange(len(GROUPS))
 GCOL = {'NAI': '#c9d6e2', 'VAI': '#7fa3c4', 'OAI': ORANGE}
@@ -636,34 +662,30 @@ for i, (dim, grp, lab) in enumerate(GROUPS):
 axA.set_yticks(y, ylab); axA.invert_yaxis(); axA.set_xlim(0, 100); axA.axhline(3.5, color=GRAY, lw=.6)
 axA.set_xlabel('% of classified FDA inspections'); axA.legend(frameon=False, fontsize=7, ncol=3, loc='lower right', bbox_to_anchor=(1, 1.0))
 axA.set_title('a  FDA classification by facility country and dosage form', loc='left', fontweight='bold', pad=14)
-sigs = [lab for _, lab in PROFILE]
-norm = mcolors.TwoSlopeNorm(vmin=-20, vcenter=0, vmax=20)
-cmap = mcolors.LinearSegmentedColormap.from_list('d', ['#24669a', '#f4f6f8', '#b05c19'])
-for ax, grade, letter in [(axB, 'VAI', 'b'), (axC, 'OAI', 'c')]:
-    sub = _prof[_prof.grade == grade]
-    mat = np.full((len(GROUPS), len(sigs)), np.nan); txt = [[''] * len(sigs) for _ in GROUPS]; small = []
-    for i, (dim, grp, lab) in enumerate(GROUPS):
-        rows = sub[(sub.dimension == dim) & (sub.group == grp)]
-        if rows.empty: continue
-        nn = int(rows.n.iloc[0])
-        for j, sg in enumerate(sigs):
-            rr = rows[rows.signal == sg].iloc[0]
-            mat[i, j] = rr.pct - rr.label_avg if nn >= 10 else np.nan
-            txt[i][j] = f'{rr.pct:.0f}'
-        ylab_i = f'{lab} ({nn})'
-        if nn < 10: small.append(i)
-        ax.text(-0.6, i, ylab_i, ha='right', va='center', fontsize=7.5, color=GRAY if nn < 10 else DARK)
-    ax.imshow(np.ma.masked_invalid(mat), cmap=cmap, norm=norm, aspect='auto')
-    for i in range(len(GROUPS)):
-        for j in range(len(sigs)):
-            if txt[i][j]: ax.text(j, i, txt[i][j], ha='center', va='center', fontsize=7, color=GRAY if i in small else DARK)
-    ax.set_xticks(range(len(sigs)), [s_.replace(' ', '\n', 1) for s_ in sigs], fontsize=7); ax.xaxis.tick_top()
-    ax.set_yticks([]); ax.axhline(3.5, color='white', lw=2)
-    for sp in ax.spines.values(): sp.set_visible(False)
-    ax.tick_params(length=0)
-    ax.set_title(f'{letter}  Inside {grade} inspections: % of findings with each label (color = above or below the {grade} average)',
-                 loc='left', fontweight='bold', pad=30, fontsize=8.5)
-fig.text(0.98, 0.02, 'Groups with fewer than 10 inspections in grey and not colored. Numbers in brackets are inspections.', ha='right', fontsize=6.5, color=GRAY)
+COMPS = [('India', 'India vs US plants'), ('China', 'China vs US plants'), ('Makes injectables', 'Injectable vs oral-solid plants')]
+for ax, grade, letter, nn in [(axB, 'VAI', 'b', 365), (axC, 'OAI', 'c', 70)]:
+    rows_ = []
+    for grp, title in COMPS:
+        sub = _wl[(_wl.grade == grade) & (_wl.group == grp) & (_wl.q < 0.05)].sort_values('diff_pp', ascending=False)
+        if sub.empty: continue
+        rows_.append(('h', title, None))
+        rows_ += [('r', r.signal, r) for r in sub.itertuples()]
+    yy = np.arange(len(rows_))[::-1]
+    for (kind, lab, r), y_ in zip(rows_, yy):
+        if kind == 'h': continue
+        c = ORANGE if r.diff_pp > 0 else BLUE
+        ax.plot([r.lo_pp, r.hi_pp], [y_, y_], color=c, lw=2); ax.plot(r.diff_pp, y_, 'o', color=c, ms=5.5)
+        ax.text(1.01, y_, f'{r.diff_pp:+.1f} ({r.lo_pp:.1f} to {r.hi_pp:.1f})', fontsize=7, va='center', ha='left', color=DARK,
+                transform=ax.get_yaxis_transform())
+    ax.set_yticks(yy, [lab if kind == 'h' else '   ' + lab for kind, lab, _ in rows_], fontsize=7.5)
+    for tl, (kind, _, _) in zip(ax.get_yticklabels(), rows_):
+        if kind == 'h': tl.set_fontweight('bold')
+    ax.tick_params(axis='y', length=0)
+    ax.axvline(0, color=GRAY, lw=.8, ls='--'); ax.set_xlim(-56, 56); ax.set_ylim(-0.7, len(rows_) - 0.3)
+    ax.spines['left'].set_visible(False)
+    ax.set_xticks([-40, -20, 0, 20, 40]); ax.set_xlabel('Difference in share of findings, percentage points')
+    ax.set_title(f'{letter}  Inside {grade} inspections ({nn}): differences that hold after correction', loc='left', fontweight='bold', fontsize=8.5)
+fig.text(0.98, 0.02, 'Adjusted for country or dosage form, inspection reason and year; false discovery rate 5% across 40 comparisons per label.', ha='right', fontsize=6.5, color=GRAY)
 save_paper(fig, 'figure_country_dosage')
 
 (OUT / 'RESULTS.md').write_text('\n'.join(md) + '\n')
