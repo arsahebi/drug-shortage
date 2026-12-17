@@ -72,7 +72,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-\added{Form 483 narratives record what FDA investigators found at drug-manufacturing facilities, but they have rarely been analyzed at scale. We used a large language model to code 2,910 observations from 687 inspections, 2015--2026, at 203 facilities making 42 widely used generic drugs.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. \added{At these facilities, the share of classified inspections that FDA rated Official Action Indicated (OAI) rose from 6.5\% in 2015--2019 to 15.7\% in 2022--2026. The rise followed a shift toward for-cause inspections; routine inspections were rated OAI at about 5\% in both periods. The narratives changed where the classifications did not: the share of findings coded Critical or Major rose by 1.1 percentage points per year after adjustment for inspection reason, and also within facilities. Findings differed by country and dosage form. Indian and Chinese facilities had more data-integrity findings than US facilities, and facilities making injectables had more severe and more contamination-related findings than facilities making only oral solids. Within FDA classifications, 89 of 385 Voluntary Action Indicated inspections had a Critical-or-Major share at least as high as the OAI median. In an exploratory link to patient outcomes, product-system text discriminated increases in product-defect adverse-event reports (area under the curve 0.63 across 179 inspections; 0.61 at 42 facilities not used in model development), whereas FDA classification did not (0.47). Inspection narratives give a view of manufacturing quality that classifications alone miss.}
+\added{Form 483 narratives record what FDA investigators found at drug-manufacturing facilities, but they have rarely been analyzed at scale. We used a large language model to code 2,910 observations from 687 inspections, 2015--2026, at 203 facilities making 42 widely used generic drugs.} Held-out agreement \added{with a blinded annotator} was 79.5\% across 550 labels (95\% confidence interval 74.7--83.8\%), compared with annotator test--retest agreement of 86.4\%. \added{At these facilities, the share of classified inspections that FDA rated Official Action Indicated (OAI) rose from 6.5\% in 2015--2019 to 15.7\% in 2022--2026. The rise followed a shift toward for-cause inspections; routine inspections were rated OAI at about 5\% in both periods. Within FDA classifications, 89 of 385 Voluntary Action Indicated (VAI) inspections had a Critical-or-Major share at least as high as the OAI median. Findings also differed by country and dosage form in ways the classification did not show: Indian and Chinese facilities had more data-integrity findings than US facilities, including among VAI inspections, although their OAI rates were not clearly higher. Facilities making injectables had more severe and more contamination-related findings than facilities making only oral solids, consistent with their higher OAI rate. In an exploratory link to patient outcomes, product-system text discriminated increases in product-defect adverse-event reports (area under the curve 0.63 across 179 inspections; 0.61 at 42 facilities not used in model development), whereas FDA classification did not (0.47). Inspection narratives give a view of manufacturing quality that classifications alone miss.}
 \end{abstract}
 
 \section{Introduction}
@@ -410,7 +410,15 @@ Figure~\ref{fig:country_dosage}). Chinese facilities also had more
 data-integrity findings (adjusted 11.7 points, 1.8 to 21.7) and a larger
 share of facilities-and-equipment findings (42\% of observations, against
 26\% at US facilities), although they contributed only 34 inspections at
-13 facilities. FDA has given data integrity sustained attention, and many
+13 facilities. FDA's classifications did not show the country
+differences: across all 810 classified FDA inspections at facilities with
+a known country and dosage profile, the odds of OAI at Indian facilities
+(12.9\% OAI) and Chinese facilities (9.8\%) were not clearly different
+from those at US facilities (9.0\%) after the same adjustment (odds ratios
+1.55, 95\% CI 0.82 to 2.91, and 1.05, 0.28 to 3.87). The text differences
+held among inspections FDA classified VAI: within VAI, data-integrity
+findings were 8.5 percentage points more common at Indian facilities (3.4
+to 13.7) and 17.5 points more common at Chinese facilities (3.5 to 31.5). FDA has given data integrity sustained attention, and many
 of the warning letters behind that attention went to foreign
 manufacturers\cite{FDADataIntegrity2018,Charoo2023Integrity}.}
 
@@ -419,6 +427,9 @@ facilities making only oral solids (adjusted difference 10.4 points, 1.8
 to 19.0) and more findings flagged for contamination-control risk (57\%
 and 27\% of observations; adjusted 21.2 points, 12.5 to 29.8), but fewer
 data-integrity findings (adjusted $-12.0$ points, $-18.8$ to $-5.1$).
+Here the classification agreed with the text: injectable makers were more
+often classified OAI (14.2\% against 6.6\%; adjusted odds ratio 2.29, 1.08
+to 4.86).
 At oral-solid facilities, a larger share of findings concerned laboratory
 controls and failed investigations (37\% of observations flagged for
 investigation failure, against 28\% at injectable makers). Sterile
@@ -623,11 +634,13 @@ stand on its own.}
 \added{This study shows how LLM coding can turn Form 483 narratives into
 measures that can be compared across facilities and over time. The coded
 fields differed in reliability. Applied to 687 inspections, they showed
-changes and differences that FDA classifications did not: findings became
-more severe after 2021, also within the same type of inspection and the
-same facility; Indian and Chinese facilities had more data-integrity
-findings; and contamination-related findings were concentrated at
-injectable manufacturers. In an exploratory analysis, product-related
+differences that FDA classifications did not: about a quarter of VAI
+inspections had findings as severe as a typical OAI inspection, and
+Indian and Chinese facilities had more data-integrity findings than US
+facilities even where their OAI rates were similar. They also showed that
+the doubling of the OAI rate after the pandemic reflected which
+inspections FDA conducted, not worse results within each kind of
+inspection. In an exploratory analysis, product-related
 findings also anticipated later increases in product-defect reports
 better than FDA classification did.}
 
@@ -687,7 +700,12 @@ across the industry.}
 and add detail to them. Data-integrity findings were more common at
 Indian and Chinese facilities after adjustment for product type,
 inspection reason and year, consistent with FDA's sustained attention to
-data integrity at foreign sites\cite{FDADataIntegrity2018,Charoo2023Integrity}.
+data integrity at foreign sites\cite{FDADataIntegrity2018,Charoo2023Integrity},
+although these facilities were not clearly more often classified OAI. The
+classification tells a buyer or a reviewer how FDA judged a facility
+overall; the narrative tells them what kind of problem it had, which is
+what determines where to look in an audit and what a remediation must
+fix.
 At injectable manufacturers, findings were more severe and centered on
 contamination control and facilities; at oral-solid manufacturers they
 centered on laboratory controls, data integrity and failed investigations.
@@ -777,7 +795,11 @@ product listings, which may not reflect what a facility made at the time
 of an earlier inspection. Recalls were linked only through product codes
 that belong to a single facility, which undercounts recalls of products
 made at several sites. The rise in coded severity cannot be separated from changes in how
-investigators write observations.}
+investigators write observations. Finally, the descriptive differences
+show what kind of problems investigators recorded, not that those problems
+harmed patients: apart from the exploratory product-defect comparison,
+we have not shown that a given type of finding, such as data integrity,
+is followed by worse product quality or patient outcomes.}
 
 The study compared the LLM-derived inspection signals with FDA's three
 classifications, but did not test their added predictive value over

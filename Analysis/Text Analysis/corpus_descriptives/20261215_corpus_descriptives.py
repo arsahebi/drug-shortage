@@ -470,6 +470,36 @@ for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
         adj_rows.append(dict(outcome=out, group=i.split('[T.')[1].rstrip(']'), dimension='country' if 'country' in i else 'dosage',
                              diff_pp=r.params[i]*100, lo_pp=lo*100, hi_pp=hi*100, p=r.pvalues[i], n=len(Mc)))
 
+# Does FDA's grade show the country and dosage differences? (all classified FDA inspections)
+_G = Rg.merge(F[['country', 'dosage']].reset_index(), on='fei').dropna(subset=['country', 'dosage'])
+_G = _G.assign(oai=_G.grade.eq('OAI').astype(int), yr=_G.year - 2015)
+_gm = []
+for dim in ['country', 'dosage']:
+    t = pd.crosstab(_G[dim], _G.grade, normalize='index')[['NAI', 'VAI', 'OAI']] * 100
+    for grp, row in t.iterrows():
+        _gm.append(dict(dimension=dim, group=grp, n=int((_G[dim] == grp).sum()), nai_pct=round(row.NAI, 1), vai_pct=round(row.VAI, 1), oai_pct=round(row.OAI, 1)))
+_gm = pd.DataFrame(_gm)
+r = smf.logit('oai ~ C(country, Treatment("United States")) + C(dosage, Treatment("Oral solids only")) + C(reason) + yr', _G).fit(
+    disp=0, cov_type='cluster', cov_kwds={'groups': _G.fei})
+for i in r.params.index:
+    if 'country' in i or 'dosage' in i:
+        g_ = i.split('[T.')[1].rstrip(']'); lo, hi = np.exp(r.conf_int().loc[i])
+        _gm.loc[_gm.group == g_, ['oai_or', 'oai_or_lo', 'oai_or_hi', 'oai_or_p']] = [round(np.exp(r.params[i]), 2), round(lo, 2), round(hi, 2), round(r.pvalues[i], 3)]
+_gm.to_csv(OUT / 'grade_by_group.csv', index=False)
+log('\nFDA grade mix by country and dosage (all classified FDA inspections), with adjusted odds of OAI:'); log(_gm.to_string(index=False))
+# Same text comparison among VAI inspections only
+_V = Mm[Mm.dqa_grade.eq('VAI')].dropna(subset=['country', 'dosage'])
+_wv = []
+for out in ['critmaj_share', 'di_share', 'contam_risk_share']:
+    r = smf.ols(f'{out} ~ C(country, Treatment("United States")) + C(dosage, Treatment("Oral solids only")) + C(reason) + yr', _V).fit(
+        cov_type='cluster', cov_kwds={'groups': _V.fei})
+    for i in r.params.index:
+        if 'country' in i or 'dosage' in i:
+            lo, hi = r.conf_int().loc[i]
+            _wv.append(dict(outcome=out, group=i.split('[T.')[1].rstrip(']'), diff_pp=round(r.params[i] * 100, 1), lo_pp=round(lo * 100, 1), hi_pp=round(hi * 100, 1), p=round(r.pvalues[i], 3), n=len(_V)))
+pd.DataFrame(_wv).to_csv(OUT / 'within_vai_differences.csv', index=False)
+log(f'\nWithin VAI only (n={len(_V)}):'); log(pd.DataFrame(_wv).to_string(index=False))
+
 # Tables for the meeting dashboard (aggregates only)
 pd.DataFrame(adj_rows).to_csv(OUT / 'adjusted_differences.csv', index=False)
 pd.DataFrame([dict(model=k, pp_per_year=v[0]*100, lo_pp=v[1]*100, hi_pp=v[2]*100, p=v[3], n=v[4]) for k, v in trend.items()]).to_csv(OUT / 'severity_trend_models.csv', index=False)
