@@ -44,6 +44,11 @@ source_ndc         the product's source NDC(s), ";"-joined: the product a
                    repackager/relabeler started from, from
                    <asEquivalentEntity><code code="C64637"/><definingMaterialKind>
 source_zip_name    for source_ndc rows, the label the inherited operation came from
+application        the product's approval as the label states it, e.g. ANDA078163,
+                   NDA021202, BLA761333, or the monograph / unapproved id
+                   (<subjectOf><approval><id extension=...>)
+marketing_category the approval's category, e.g. ANDA, NDA, NDA AUTHORIZED GENERIC,
+                   BLA, OTC MONOGRAPH FINAL (<approval><code displayName=...>)
 
 Source NDCs
 -----------
@@ -113,7 +118,7 @@ SOURCE_CODE = "C64637"                # asEquivalentEntity code: source product
 
 COLUMNS = ["zip_name", "ndc", "package_ndc", "name", "id_duns",
            "opr_code", "opr_type", "opr_ndc", "link_type", "has_source_ndc",
-           "source_ndc"]
+           "source_ndc", "application", "marketing_category"]
 
 
 def _duns_of(elem):
@@ -161,17 +166,32 @@ def _source_ndcs(product):
     return sources
 
 
+def _approval(holder):
+    """(application id, marketing category) from <subjectOf><approval>."""
+    approval = holder.find(f"./{_V3}subjectOf/{_V3}approval")
+    if approval is None:
+        return None, None
+    id_elem, code = approval.find(f"./{_V3}id"), approval.find(f"./{_V3}code")
+    app = id_elem.get("extension") if id_elem is not None else None
+    cat = (code.get("displayName") or "").strip().upper() or None if code is not None else None
+    return (app.strip() if app else None), cat
+
+
 def _label_products(root):
     """{product NDC: [package NDCs]} for the products the label describes,
-    and {product NDC: [source NDCs]} for those citing a source product."""
-    products, sources = {}, {}
+    {product NDC: [source NDCs]} for those citing a source product, and
+    {product NDC: (application, marketing category)}."""
+    products, sources, approvals = {}, {}, {}
     for holder in root.iter(f"{_V3}manufacturedProduct"):
+        approval = _approval(holder)
         for product in holder:
             if product.tag not in _PRODUCT_TAGS:
                 continue
             ndc = _ndc_code(product)
             if not ndc:
                 continue
+            if approval[0] or approval[1]:
+                approvals.setdefault(ndc, approval)
             for source in _source_ndcs(product):
                 if source != ndc and source not in sources.setdefault(ndc, []):
                     sources[ndc].append(source)
@@ -181,7 +201,7 @@ def _label_products(root):
                     code = _ndc_code(package)
                     if code and code not in packages:
                         packages.append(code)
-    return products, sources
+    return products, sources, approvals
 
 
 def _operations(root):
@@ -220,7 +240,7 @@ def _operations(root):
 def parse_fda_xml_content(xml_content, xml_filename):
     """Return a list of dicts, one per (label NDC, establishment operation)."""
     root = ET.fromstring(xml_content)
-    products, sources = _label_products(root)
+    products, sources, approvals = _label_products(root)
     has_source = bool(sources)
 
     by_ndc = defaultdict(list)      # label NDC -> operations naming it
@@ -240,7 +260,9 @@ def parse_fda_xml_content(xml_content, xml_filename):
         rec = {"zip_name": xml_filename, "ndc": ndc, "package_ndc": package_ndc,
                "opr_ndc": opr_ndc, "link_type": link_type,
                "has_source_ndc": has_source,
-               "source_ndc": ";".join(sources.get(ndc, [])) or None}
+               "source_ndc": ";".join(sources.get(ndc, [])) or None,
+               "application": approvals.get(ndc, (None, None))[0],
+               "marketing_category": approvals.get(ndc, (None, None))[1]}
         for field in ("name", "id_duns", "opr_code", "opr_type"):
             rec[field] = operation[field] if operation else None
         return {field: rec[field] for field in COLUMNS}
@@ -347,7 +369,8 @@ def add_source_operations(df):
 
     targets = (df[df["source_ndc"].notna() & ~df["link_type"].isin(
                    ["operation_only", "inherited_from_source", "source_not_found"])]
-               [["zip_name", "ndc", "package_ndc", "has_source_ndc", "source_ndc"]]
+               [["zip_name", "ndc", "package_ndc", "has_source_ndc", "source_ndc",
+                 "application", "marketing_category"]]
                .drop_duplicates(["zip_name", "ndc"]))
 
     inherited = []
@@ -369,14 +392,17 @@ def add_source_operations(df):
                 zip_name=target.zip_name, ndc=target.ndc,
                 package_ndc=target.package_ndc, opr_ndc=source,
                 link_type="inherited_from_source", has_source_ndc=target.has_source_ndc,
-                source_ndc=target.source_ndc))
+                source_ndc=target.source_ndc, application=target.application,
+                marketing_category=target.marketing_category))
         if not found:
             inherited.append(pd.DataFrame([{
                 "zip_name": target.zip_name, "ndc": target.ndc,
                 "package_ndc": target.package_ndc,
                 "link_type": "source_not_found",
                 "has_source_ndc": target.has_source_ndc,
-                "source_ndc": target.source_ndc}]))
+                "source_ndc": target.source_ndc,
+                "application": target.application,
+                "marketing_category": target.marketing_category}]))
 
     columns = COLUMNS + ["source_zip_name"]
     out = pd.concat([df] + inherited, ignore_index=True).reindex(columns=columns)
